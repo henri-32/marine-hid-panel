@@ -1,0 +1,77 @@
+\documentclass[a4paper,11pt]{article}
+
+% Pakete und Seitenlayout
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[ngerman]{babel}
+\usepackage[margin=2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{hyprref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+
+\begin{document}
+
+\section*{ Entwurf des Bedienpanels }
+
+% ASCII-Skizze: Abstände und Zeilenumbrüche bleiben erhalten.
+\noindent\rule{\linewidth}{0.4pt}
+{\small
+\begin{verbatim}
+            [ TS ]              [ LED ]      [ TS ] 
+            (Layer Schalter)                 (NetzwerkSchalter)  
+
+
+
+[ PB 1 ]       [ PB 3 ]                     [ PB 6 ]                [ JS ] 
+
+
+
+[ PB 2 ]       [ PB 4 ]       [ PB 5 ]      [ PB 7 ]        [ PB 8 ]      [ PB 9 ]  
+\end{verbatim}
+}
+\noindent\rule{\linewidth}{0.4pt}
+
+PB = Push Button\\
+TS = Toggle Switch\\
+JS = Joystick\\
+LED = Status LED
+
+\vspace{3.5em}
+
+Der Layer Schalter schaltet zwischen folgenden zwei Belegungsvarianten:
+
+% Tastenbelegungen beider Layer
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+    \toprule
+    \textbf{Button} & \textbf{Layer 1 (Standard)} & \textbf{Layer 2 (Optionen)} \\
+    \midrule
+    PB1 & Center Ship & Activate Next Waypoint \\
+    PB2 & Pan Left & Cycle Light Scheme \\
+    PB3 & Pan Up & Toggle ENC Text \\
+    PB4 & Pan Down & Toggle ENC Soundings \\
+    PB5 & Pan Right & Toggle ENC Lights \\
+    PB6 & Zoom In & Unused \\
+    PB7 & Zoom Out & Unused \\
+    PB8 & Left Click & Unused \\
+    PB9 & Right Click & Unused \\
+    JS & Mouse & Unused \\
+    \bottomrule
+\end{tabularx}
+
+\vspace{1em}
+
+% Bilddatei neben dieser .tex-Datei ablegen.
+\begin{center}
+    \IfFileExists{ControlPanelLayout.png}{%
+        \includegraphics[width=\linewidth,height=6.2cm,keepaspectratio]{ControlPanelLayout.png}%
+    }{%
+        \fbox{\texttt{ControlPanelLayout.png} fehlt.}%
+    }
+\end{center}
+
+\end{document}
