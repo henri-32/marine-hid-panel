@@ -8,5 +8,9 @@
 
 - ADS1115 Analog-Digital Wandler
 
+- Kippschalter 
+
+- LED 
+
 
 

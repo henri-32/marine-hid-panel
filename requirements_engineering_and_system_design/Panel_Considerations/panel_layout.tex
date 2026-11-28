@@ -8,17 +8,21 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{tabularx}
-\usepackage{hyprref}
+\usepackage{hyperref}
 
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.5em}
 
 \begin{document}
 
-\section*{ Entwurf des Bedienpanels }
-
-% ASCII-Skizze: Abstände und Zeilenumbrüche bleiben erhalten.
+\section*{Entwurf des Bedienpanels}
+\subsection*{1. Übersicht}
+In diesem Dokument wird der physische Aufbau des Bedienpanels dargestellt, sowie begründet und die Zuordnung von Tasten zu Funktionen dargestellt. 
+\par 
+\vspace{1.0em}
+\subsection*{2. Tastenanordnung}
 \noindent\rule{\linewidth}{0.4pt}
+% ASCII-Skizze: Abstände und Zeilenumbrüche bleiben erhalten.
 {\small
 \begin{verbatim}
             [ TS ]              [ LED ]      [ TS ] 
@@ -38,12 +42,21 @@
 PB = Push Button\\
 TS = Toggle Switch\\
 JS = Joystick\\
-LED = Status LED
-
-\vspace{3.5em}
-
-Der Layer Schalter schaltet zwischen folgenden zwei Belegungsvarianten:
-
+LED = Status LED\\
+\par
+Diese Anordnung und Legende wurde als Basis genutzt, um dieses KI generierte Rendering zur Veranschaulichung zu erstellen: 
+% Bilddatei neben dieser .tex-Datei ablegen.
+\begin{center}
+    \IfFileExists{ControlPanelLayout.png}{%
+        \includegraphics[width=\linewidth,height=6.2cm,keepaspectratio]{ControlPanelLayout.png}%
+    }{%
+        \fbox{\texttt{ControlPanelLayout.png} fehlt.}%
+    }
+\end{center}
+\newpage
+\subsection*{3. Funktionszuordnung}
+Den Tasten werden die in der folgenden Tabelle beschriebenen Funktionen zugeordnet. Dabei schaltet der Layerschalter die zwei aufgeführten Layer um:
+\par
 % Tastenbelegungen beider Layer
 \renewcommand{\arraystretch}{1.15}
 \begin{tabularx}{\linewidth}{@{}lXX@{}}
@@ -55,23 +68,28 @@ Der Layer Schalter schaltet zwischen folgenden zwei Belegungsvarianten:
     PB3 & Pan Up & Toggle ENC Text \\
     PB4 & Pan Down & Toggle ENC Soundings \\
     PB5 & Pan Right & Toggle ENC Lights \\
-    PB6 & Zoom In & Unused \\
+    PB6 & Zoom In & Measure \\
     PB7 & Zoom Out & Unused \\
-    PB8 & Left Click & Unused \\
-    PB9 & Right Click & Unused \\
-    JS & Mouse & Unused \\
+    PB8 & Left Click & Left Click \\
+    PB9 & Right Click & Right Click \\
+    JS & Mouse & Mouse \\
     \bottomrule
 \end{tabularx}
 
 \vspace{1em}
+Der 'Network' Schalter schaltet die Netzwerkfunktionalität und der 'Power' Schalter die Stromführung zum Panel und Mikrocontroller. 
+Für eine ausführliche Beschreibung der hier genannten Funktionen siehe: 
+\href{run:panel_functions.pdf}{Dokument: Panel Funktionen}
+\par
+\vspace{1.0em}
+\subsection*{4. Begründung der Anordnung / Zuordnung}
+Die Ergonomie des Panels wurde auf die am häufigsten genutzten Bedienelemente fokussiert. \\
+Das Verschieben der Karte soll, ähnlich den Pfeiltasten auf einer Tastatur, mit Zeige- Mittel- und Ringfinger möglich sein.\\
+Diese Finger sollen auch für die Bedienung des Joysticks und des Left und Right Clicks für die Mausinteraktion genutzt werden können. \\
+Da das Zoomen sowohl beim Verschieben der Karte, als auch bei Mausinteraktionen häufig eingesetzt wird, sind die Zoom Tasten zwischen diesen beiden 'Einheiten' angebracht. \\
+Center Ship wird als eigene Taste neben den 'Pan' Pfeilen ausgeführt, da der Toggle nötig ist, um die Karte manuell verschieben, und danach wieder zentrieren.
+Die Wartumgsschalter sind als Kippschalter (Damit der Zustand optisch erkennbar ist) oberhalb der anderen Tasten angebracht, sodass eine unabsichtliche Bedienung unwahrscheinlich ist. Aus kostentechnischen Gründen und zugunsten der Kompaktheit wurden die Optionen nicht als eigene physische Tasten ausgeführt. Da es trotzdem nicht nötig sein soll, komplexe Tastenkombinationen auszuführen, wird mittels des 'Layer' Schalters das Optionslayer persistent aktiviert oder deaktiviert. 
 
-% Bilddatei neben dieser .tex-Datei ablegen.
-\begin{center}
-    \IfFileExists{ControlPanelLayout.png}{%
-        \includegraphics[width=\linewidth,height=6.2cm,keepaspectratio]{ControlPanelLayout.png}%
-    }{%
-        \fbox{\texttt{ControlPanelLayout.png} fehlt.}%
-    }
-\end{center}
+
 
 \end{document}
