@@ -1,0 +1,165 @@
+% Bei Änderungen dieser Datei müssen mindestens folgende Dateien aktualisiert
+% werden:
+% - Panel Layout.tex
+
+\documentclass[a4paper,11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[ngerman]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\setlist[itemize]{itemsep=0.5em, parsep=0.25em}
+
+\begin{document}
+
+\part{Panelfunktionen}
+\section*{Übersicht}
+
+Dieses Dokument beschreibt die Softwarefunktionen der Zielanwendung OpenCPN,
+welche durch das Bedienpanel des Projekts aufgerufen werden sollen.
+Die Menge dieser Funktionen, welche das Panel aufrufen kann und soll wird durch
+eine Beschränkung und eine Designentscheidung eingegrenzt.
+
+\begin{itemize}
+    \item OpenCPN ermöglicht keine Zuordnung von Tastaturereignissen zu internen
+    Funktionen. Es bietet eine feste Liste von Shortcuts an:
+
+    \href{https://opencpn.org/wiki/dokuwiki/doku.php?id=opencpn:manual_basic:ui_user_interface:keyboard_shortcuts:keysort}{Link zu OpenCPN Keyboard Shortcuts}
+
+    Funktionen, die OpenCPN nicht als Shortcut nach außen anbietet, können durch
+    einen generischen HID-Controller welcher Tastaturereignisse überträgt
+    selbstverständlich nicht angesprochen werden.
+
+    \item Funktionen, die zwar als Shortcut angeboten werden, jedoch in der bisherigen
+    praktischen Nutzung von OpenCPN nicht regelmäßig während des Segelns benutzt
+    wurden, werden zugunsten der Kompaktheit nicht bei der physischen Gestaltung des
+    Panels berücksichtigt.
+
+    Sie sollen allerdings über die Desktopanwendung als Konfigurationsoptionen
+    angeboten werden.
+\end{itemize}
+
+Die im Folgenden aufgeführten (fettgedruckten) Funktionen sin diejenigen, welche
+durch das Bedienpanel tatsächlich mittels direkter Tastendrücke aufgerufen
+werden sollen.
+
+\section{OpenCPN Kartenmanipulation}
+
+Verschieben der Seekarte, Zoomen, sowie die Zentrierung der Karte auf die eigene
+Schiffsposition sind die praktisch am häufigsten genutzten Interaktionen.\\ 
+Verschieben und Zoomen ist auf kleineren Bildschirmen nötig, um
+\glqq Situational Awareness\grqq{} aufrecht erhalten zu können.
+
+Daraus ergeben sich folgende OpenCPN Funktionen die aufgerufen werden
+sollten:
+
+\begin{itemize}
+    \item \textbf{Zoom in}
+    \item \textbf{Zoom out}
+    \item \textbf{Pan right}
+    \item \textbf{Pan left}
+    \item \textbf{Pan up}
+    \item \textbf{Pan down}
+    \item \textbf{Center Ship/Auto Follow}
+
+    Die aktuelle Schiffsposition wird auf der Karte zentriert und die Kartenansicht
+    folgt dem Schiff, wenn es sich bewegt. Das ist vergleichbar mit gängigen
+    Navigationsanwendungen in Pkw.
+
+    Diese Funktion muss deaktiviert sein, um die Karte verschieben zu können.
+\end{itemize}
+
+\section{OpenCPN Optionen}
+
+Neben den Kartenmanipulationen gibt es einige OpenCPN Optionen die im Laufenden
+Betrieb regelmäßig geändert werden.
+
+\begin{itemize}
+    \item \textbf{Cycle Light Scheme} (Day Night)
+
+    Das Umschalten des Beleuchtungsschemas ist
+    für Nachtfahrten relvant, da helle Ansichten die Nachtsicht nachhaltig
+    beeinträchtigen können. Bei wechselnden Lichtverhältnissen sollte die Helligkeit
+    schnell für bessere Sichtbarkeit umgeschaltet werden können.
+\end{itemize}
+
+Die folgenden Optionen beeinflussen die Menge an Informationen, welche auf der
+Karte dargestellt werden. Da diese auf kleinen Bildschirmen optisch sehr präsent
+sein können, kann es sinnvoll sein, diese nur bei Bedarf einzuschalten.
+
+\begin{itemize}
+    \item \textbf{Toggle ENC Text}
+
+    Textbeschreibung von Ortschaften markanten Gebäuden und ähnlichem auf der Karte
+
+    \item \textbf{Toggle ENC Lights}
+
+    Anzeigen von Leuchtfeuersektoren auf der Karte
+
+    \item \textbf{Toggle ENC Soundings}
+
+    Anzeigen von Tiefenmessungen auf der Karte
+\end{itemize}
+
+\section{OpenCPN Route}
+
+\begin{itemize}
+    \item \textbf{Activate Next Waypoint}
+
+    Beim Verkürzen von vorgeplanten Routen, aktiviert diese Aktion den nächsten
+    Wegpunkt und aktualisiert damit Distanzen zum Ziel, Estimated Time of
+    Arrival und Sollkurse.
+
+    \item \textbf{Measure}
+
+    Das Measure Instrument wird aktiviert. Dies ermöglicht das Messen von Distanzen
+    und Kompasspeilungen auf der Karte. Diese Messungen werden dann mittels Maus
+    durchgeführt.
+\end{itemize}
+
+\section{Mouse Interaktion}
+
+Mittels eines Joysticks sollen die folgenden Mouse Interaktionen eine
+vollständige Bedienung der Anwendung ermöglichen:
+
+\begin{itemize}
+    \item \textbf{Mouse Movement}
+    \item \textbf{LMSB}
+    \item \textbf{RMSB}
+\end{itemize}
+\newpage
+
+\section{Wartung}
+
+Folgende von der Zielanwendung unabhängige Funktionen sollte das Panel anbieten:
+
+\begin{itemize}
+    \item \textbf{Power}
+
+    Die Stromversorgung des Panels und des verbundenen Mikrocontrollers sollte
+    vollständig getrennt werden können.
+
+    \item \textbf{Status}
+
+    Ein Minimum an Statusinformationen wie Verbindungsstatus und Power sollten
+    ablesbar sein. Die Spezifierung dieser Statusinformationen erfolgt zu einem
+    späteren Zeitpunkt. Diese sollen mittels einer Kombination weniger LEDs
+    verständlich dargestellt werden können.
+
+    \item \textbf{Netzwerk}
+
+    Da die WLAN-Schnittstelle ausschließlich der Wartung und Konfiguration des
+    Bedienpanels dient, ist deren dauerhafter Betrieb nicht nötig. Sie soll daher
+    über ein physisches Bedienelement aktiviert und deaktiviert werden können.
+    Dadurch sollen der Energieverbrauch, die Beanspruchung von Systemressourcen und
+    die Beeinträchtigung der Bluetooth-Kommunikation im regulären Betrieb begrenzt
+    werden.
+\end{itemize}
+
+\end{document}

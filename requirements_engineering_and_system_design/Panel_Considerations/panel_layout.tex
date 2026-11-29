@@ -15,12 +15,12 @@
 
 \begin{document}
 
-\section*{Entwurf des Bedienpanels}
-\subsection*{1. Übersicht}
+\part{Entwurf des Bedienpanels}
+\section{1. Übersicht}
 In diesem Dokument wird der physische Aufbau des Bedienpanels dargestellt, sowie begründet und die Zuordnung von Tasten zu Funktionen dargestellt. 
 \par 
 \vspace{1.0em}
-\subsection*{2. Tastenanordnung}
+\section{2. Tastenanordnung}
 \noindent\rule{\linewidth}{0.4pt}
 % ASCII-Skizze: Abstände und Zeilenumbrüche bleiben erhalten.
 {\small
@@ -39,22 +39,24 @@ In diesem Dokument wird der physische Aufbau des Bedienpanels dargestellt, sowie
 }
 \noindent\rule{\linewidth}{0.4pt}
 
-PB = Push Button\\
-TS = Toggle Switch\\
-JS = Joystick\\
-LED = Status LED\\
-\par
+PB = Push Button \par
+TS = Toggle Switch \par
+JS = Joystick \par
+LED = Status LED \par
+\vfill
 Diese Anordnung und Legende wurde als Basis genutzt, um dieses KI generierte Rendering zur Veranschaulichung zu erstellen: 
+\vfill % über panel 
 % Bilddatei neben dieser .tex-Datei ablegen.
 \begin{center}
-    \IfFileExists{ControlPanelLayout.png}{%
-        \includegraphics[width=\linewidth,height=6.2cm,keepaspectratio]{ControlPanelLayout.png}%
+    \IfFileExists{ControlPanelRendering.png}{%
+        \includegraphics[width=\linewidth,height=6.2cm,keepaspectratio]{ControlPanelRendering.png}%
     }{%
-        \fbox{\texttt{ControlPanelLayout.png} fehlt.}%
+        \fbox{\texttt{ControlPanelRendering.png} fehlt.}%
     }
 \end{center}
+\vfill % unter panel
 \newpage
-\subsection*{3. Funktionszuordnung}
+\section{3. Funktionszuordnung}
 Den Tasten werden die in der folgenden Tabelle beschriebenen Funktionen zugeordnet. Dabei schaltet der Layerschalter die zwei aufgeführten Layer um:
 \par
 % Tastenbelegungen beider Layer
@@ -79,10 +81,10 @@ Den Tasten werden die in der folgenden Tabelle beschriebenen Funktionen zugeordn
 \vspace{1em}
 Der 'Network' Schalter schaltet die Netzwerkfunktionalität und der 'Power' Schalter die Stromführung zum Panel und Mikrocontroller. 
 Für eine ausführliche Beschreibung der hier genannten Funktionen siehe: 
-\href{run:panel_functions.pdf}{Dokument: Panel Funktionen}
+\href{run:./panel_functions.pdf}{./panel_functions.pdf}
 \par
 \vspace{1.0em}
-\subsection*{4. Begründung der Anordnung / Zuordnung}
+\section{4. Begründung der Anordnung / Zuordnung}
 Die Ergonomie des Panels wurde auf die am häufigsten genutzten Bedienelemente fokussiert. \\
 Das Verschieben der Karte soll, ähnlich den Pfeiltasten auf einer Tastatur, mit Zeige- Mittel- und Ringfinger möglich sein.\\
 Diese Finger sollen auch für die Bedienung des Joysticks und des Left und Right Clicks für die Mausinteraktion genutzt werden können. \\
