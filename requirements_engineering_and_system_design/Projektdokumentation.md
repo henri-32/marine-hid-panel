@@ -1,8 +1,0 @@
-# Projektdokumentation
-
-## Projektübersicht 
-
-
-## Risikomanagement
-
-## Zeitplanung

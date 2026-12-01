@@ -1,15 +1,119 @@
-\documentclass{article}
+\documentclass[
+a4paper,
+11pt,
+top=25mm, 
+bottom=25mm, 
+left=25mm,
+right=25mm
+]{article}
+
+\usepackage[ngerman]{babel}
+\usepackage[hidelinks]{hyperref}
+\usepackage{setspace}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{setspace}
+\onehalfspacing
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{3}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
 
 \begin{document}
+{\LARGE \textbf{Projektdokumentation}}
+\vfill
+\flushleft{
+\textbf{Autor:} Henri Kirchhoff \\
+\textbf{Modul: }Projekt: Software Engineering\\
+\textbf{Modulnummer:} DLMCSPSE01\_D\\
+\textbf{Tutor:} Prof. Dr. Dirk Simon
 
-\textbf{\LARGE {Projektdokumentation}}\\
-\vspace{2em}
 
-{\Large Gliederung}
+}
+\newpage
+\tableofcontents
+\newpage
+\section{Projektübersicht}
+\subsection{Projektkontext}
+Die Projektidee entstand aus praktischen Erfahrungen des Projektautors mit der Navigationssoftware 'OpenCPN' im
+mehrmonatigen Betrieb auf einem 8m langen Segelschiff. Wenn im Projektverlauf Anforderungen an die Anwendung mit
+'praktischen Erfahrungen' begründet werden, handelt es sich dabei um eigene Einschätzungen des Projektautors, welcher
+gleichzeitig Endnutzer der Anwendung und des Gesamtsystems sein wird.\\ Im Rahmen des Projekts werden diese
+Anforderungen begründet und erklärt. Weiterhin wird ausgearbeitet werden, inwiefern Anwendung und System auch für andere
+Nutzer interessant und nutzbar sein können. Nichtsdestotrotz handelt es sich bei einigen Anforderungen möglicherweise um
+persönliche Präferenzen.\par
 
+Bei 'OpenCPN' (im Folgenden als OCPN bezeichnet) handelt es sich um eine leistungsfähige Open-Source-Software zur
+maritimen Navigation. Sie ermöglicht insbesondere die Verwendung von amtlichen Seekarten als Kartengrundlage,
+ausführliche Routenplanung und Echtzeitnavigation.\\ \vspace{1em}
+\href{https://github.com/OpenCPN/OpenCPN.git}{\underline{OpenCPN Repository Link}}\\ \vspace{1em} OCPN ist damit eine
+von wenigen Anwendungen, welche Funktionalitäten vergleichbar zu kommerziellen Kartenplottern (Kosten ca. 1000 bis 5000
+Euro) bieten können. Es ist plattformübergreifend unter Linux, Windows, macOS und Android nutzbar. OCPNs
+Entwicklungsgeschichte und damit auch das Bedienkonzept konzentriert sich vornehmlich auf Desktopanwendung. Aufgrund der
+Leistungsfähigkeit und freien/günstigen Verfügbarkeit, wird es auch häufig auf kleineren Booten eingesetzt. Als
+Alternative zum Desktop ist neben der Nutzung von Android Tablets, eine Installation auf Raspberry Pis mit einem
+Touchdisplay im Cockpit eine häufig genutzte Installationsmöglichkeit. Diese Einschätzung von OCPN basiert auf eigener
+Recherche in unterschiedlichen Internetquellen, sowie Gesprächen mit anderen Seglern. \newpage
+
+Während die Nutzung von OCPN als Anwendung beim Projektautor die Anforderungen in vollem Umfang erfüllte, stellte sich
+eine Touchscreen-Bedienung aus mehreren Gründen als unpassend dar. 
+
+\begin{itemize}
+	\item Von Regen und salzigem Spritzwasser nasse Finger macht eine Bedienung von nicht dafür ausgelegten Touchdisplays unmöglich 
+	\item Die Bedienung mit Segelhandschuhen ist ebenfalls nicht möglich
+	\item Starker Seegang erschwert die Bedienung erheblich
+	\item Die Informationsdichte auf der Seekarte ist hoch. Die Interaktion mit kleinen Kartenobjekten erfordert dabei präzise Auswahl. Dies ist auf kleinen bis mittleren Touchdisplays bereits ohne äußere Erschwernisse schwierig
+\end{itemize}
+
+
+\subsection{Zielsetzung}
+Dieses Projekt verfolgt folgende Teilziele: 
 \begin{enumerate}
-	\item TEST
+	\item Die Entwicklung eines physischen Bedienpanels, welches es ermöglicht in der Echtzeitnavigation 
+	benötigte Funktionen ohne Touchinteraktion aufzurufen.
+	\item Die Entwicklung einer Firmware, die es ermöglicht, das entworfene Bedienpanel über unterschiedliche 
+	Schnittstellen mit verschiedenen Geräten zu verbinden.
+	\item Die Entwicklung einer nativen Desktopanwendung, welche es ermöglicht das Bedienpanel und dessen 
+	Interfaces zu konfigurieren, sodass Änderungen nicht durch erneutes Flashen der Firmware übertragen werden 
+	müssen und auch im laufenden Betrieb vorgenommen werden können.
 \end{enumerate}
+
+Damit soll letztendlich ein Open-Source-Projekt entstehen, welches es ermöglicht diese Funktionalität mit günstiger
+Hardware zu erreichen. Die Auslegung der Schnittstellen und insbesondere die Konfiguration über die Desktopanwendung
+soll es (technisch nicht versierten) Nutzern ermöglichen das Bedienpanel plattformunabhängig mit verschiedenen
+Hostsystemen zu koppeln. Auch wenn die Referenzanwendung des Projektautors OCPN ist, soll das Bedienpanel von dieser
+unabhängig sein. 
+
+
+\section{Risikomanagement}
+Zum jetzigen Zeitpunkt werden folgende Risiken identifiziert und mit Eintrittswahrscheinlichkeit, Auswirkungen und
+geeigneten Gegenmaßnahmen bewertet: 
+\vspace{1cm}
+
+	\hrule
+	\textbf{\large{Risiko 1: }{Unterschätzung des Entwicklungsaufwands}}
+	\vspace{0.4em}
+	\hrule
+		\textbf{Eintrittswahrscheinlichkeit:} Sehr hoch\\
+		Solange der Entwicklungsaufwand nicht vollständig überlickt werden kann, ist nach Einschätzung des Projektautors
+		davon auszugehen, dass der Aufwand unterschätzt wird.\par 
+		\textbf{Auswirkungen:} Mittel\\
+		Das Eintreten würde dazu führen, dass der Zeitplan nicht aufrechterhalten werden kann, was in der Praxis
+		zu unerwartet hohen Entwicklungskosten führen würde. Bei mäßiger Überschreitung würde es in diesem 
+		konkreten Projekt keine nennenswerten Auswirkungen haben. Es besteht, jedoch das abstrakte Risiko bei 
+		massiver Unterschätzung des Entwicklungsaufwands, das Projekt nicht angemessen fertigstellen zu können.\par
+		\textbf{Gegenmaßnahmen:} Modulare Entwicklung von Kernfunktionen\\
+		Die Entwicklung soll sich stringent an in der Konzeptionsphase festgelegte Features halten. Diese sollen
+		möglichst modular entwickelt werden, damit Fehlentwicklungen und möglicherweise nicht praktisch umsetzbare Ideen nicht
+		das gesamte Projekt betreffen. Auch sollen Anforderungen priorisiert erfüllt werden. 
+
+
+\section{Zeitplanung}
+
+
+
 
 
 
