@@ -1,0 +1,6 @@
+=========================================================================
+							 sync_exam_docs 
+
+Synchronisiert die .pdf Dateien relevant für die Prüfungsleistung mit den 
+Dateien in den jeweiligen Arbeitsordnern
+=========================================================================

@@ -1,0 +1,427 @@
+\documentclass[a4paper,11pt]{article}
+
+\usepackage[ngerman]{babel}
+\usepackage[hidelinks]{hyperref}
+\usepackage{setspace}
+\usepackage[
+	top=25mm,
+	bottom=25mm,
+	left=25mm,
+	right=25mm,
+]{geometry}
+\usepackage{booktabs}
+\usepackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{setspace}
+\usepackage{graphicx}
+\usepackage{pgfgantt}
+\usepackage{float}
+\onehalfspacing
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{3}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\begin{document}
+\vspace*{6cm}
+\center{
+{\LARGE \textbf{Projektdokumentation}}\par
+\vspace{2em}
+{\Large Plattformneutrales Bedienpanel zur maritimen Navigation\\
+Native Desktopanwendung zur Konfiguration des Bedienpanels
+}}
+\vfill
+
+\flushleft{
+\textbf{Autor:} Henri Kirchhoff \\
+\textbf{Modul: }Projekt: Software Engineering\\
+\textbf{Modulnummer:} DLMCSPSE01\_D\\
+\textbf{Tutor:} Prof. Dr. Dirk Simon
+
+
+}
+\newpage
+\tableofcontents
+\newpage
+\section{Projektübersicht}
+\subsection{Projektkontext}
+Die Projektidee entstand aus praktischen Erfahrungen des Projektautors mit der Navigationssoftware 'OpenCPN' im
+mehrmonatigen Betrieb auf einem 8m langen Segelschiff. Wenn im Projektverlauf Anforderungen an die Anwendung mit
+'praktischen Erfahrungen' begründet werden, handelt es sich dabei um eigene Einschätzungen des Projektautors, welcher
+gleichzeitig Endnutzer der Anwendung und des Gesamtsystems sein wird.\\ Im Rahmen des Projekts werden diese
+Anforderungen begründet und erklärt. Weiterhin wird ausgearbeitet werden, inwiefern Anwendung und System auch für andere
+Nutzer interessant und nutzbar sein können. Nichtsdestotrotz handelt es sich bei einigen Anforderungen möglicherweise um
+persönliche Präferenzen.\par
+
+Bei 'OpenCPN' (im Folgenden als OCPN bezeichnet) handelt es sich um eine leistungsfähige Open-Source-Software zur
+maritimen Navigation. Sie ermöglicht insbesondere die Verwendung von amtlichen Seekarten als Kartengrundlage,
+ausführliche Routenplanung und Echtzeitnavigation.\\ \vspace{1em}
+\href{https://github.com/OpenCPN/OpenCPN.git}{\underline{OpenCPN Repository Link}}\\ \vspace{1em} OCPN ist damit eine
+von wenigen Anwendungen, welche Funktionalitäten vergleichbar zu kommerziellen Kartenplottern (Kosten ca. 1000 bis 5000
+Euro) bieten können. Es ist plattformübergreifend unter Linux, Windows, macOS und Android nutzbar. OCPNs
+Entwicklungsgeschichte und damit auch das Bedienkonzept konzentriert sich vornehmlich auf Desktopanwendung. Aufgrund der
+Leistungsfähigkeit und freien/günstigen Verfügbarkeit, wird es auch häufig auf kleineren Booten eingesetzt. Als
+Alternative zum Desktop ist neben der Nutzung von Android Tablets, eine Installation auf Raspberry Pis mit einem
+Touchdisplay im Cockpit eine häufig genutzte Installationsmöglichkeit. Diese Einschätzung von OCPN basiert auf eigener
+Recherche in unterschiedlichen Internetquellen, sowie Gesprächen mit anderen Seglern. \newpage
+
+\hypertarget{Projektidee}{}
+Während die Nutzung von OCPN als Anwendung beim Projektautor die Anforderungen in vollem Umfang erfüllte, stellte sich
+eine Touchscreen-Bedienung aus mehreren Gründen als unpassend dar. 
+\begin{itemize}
+	\item Von Regen und salzigem Spritzwasser nasse Finger macht eine Bedienung von nicht dafür ausgelegten Touchdisplays unmöglich 
+	\item Die Bedienung mit Segelhandschuhen ist ebenfalls nicht möglich
+	\item Starker Seegang erschwert die Bedienung erheblich
+	\item Die Informationsdichte auf der Seekarte ist hoch. Die Interaktion mit kleinen Kartenobjekten erfordert dabei präzise Auswahl. Dies ist auf kleinen bis mittleren Touchdisplays bereits ohne äußere Erschwernisse schwierig
+\end{itemize}
+
+
+\subsection{Zielsetzung}
+Dieses Projekt verfolgt folgende Teilziele: 
+\begin{enumerate}
+	\item Die Entwicklung eines physischen Bedienpanels, welches es ermöglicht in der Echtzeitnavigation 
+	benötigte Funktionen ohne Touchinteraktion aufzurufen.
+	\item Die Entwicklung einer Firmware, die es ermöglicht, das entworfene Bedienpanel über unterschiedliche 
+	Schnittstellen mit verschiedenen Geräten zu verbinden.
+	\item Die Entwicklung einer nativen Desktopanwendung, welche es ermöglicht das Bedienpanel und dessen 
+	Interfaces zu konfigurieren, sodass Änderungen nicht durch erneutes Flashen der Firmware übertragen werden 
+	müssen und auch im laufenden Betrieb vorgenommen werden können.
+\end{enumerate}
+
+Damit soll letztendlich ein Open-Source-Projekt entstehen, welches es ermöglicht diese Funktionalität mit günstiger
+Hardware zu erreichen. Die Auslegung der Schnittstellen und insbesondere die Konfiguration über die Desktopanwendung
+soll es (technisch nicht versierten) Nutzern ermöglichen das Bedienpanel plattformunabhängig mit verschiedenen
+Hostsystemen zu koppeln. Dabei soll kabelgebundene und kabellose Verbindung mit Hostsystemen möglich sein. Auch wenn die
+Referenzanwendung des Projektautors OCPN ist, soll das Bedienpanel von dieser unabhängig sein. 
+
+\newpage
+\section{Risikomanagement}
+Zum jetzigen Zeitpunkt werden folgende Risiken identifiziert und mit Eintrittswahrscheinlichkeit, Auswirkungen und
+geeigneten Gegenmaßnahmen bewertet: 
+\vspace{1cm}
+
+	\hrule
+	\textbf{\large{Risiko 1: }{Unterschätzung des Entwicklungsaufwands}}
+	\vspace{0.4em}
+	\hrule
+		\textbf{Eintrittswahrscheinlichkeit:} Sehr hoch\\
+		Solange der Entwicklungsaufwand nicht vollständig überlickt werden kann, ist nach Einschätzung des Projektautors
+		davon auszugehen, dass der Aufwand unterschätzt wird.\par 
+		\textbf{Auswirkungen:} Mittel\\
+		\hypertarget{Zeitplanrisiko}
+		Das Eintreten würde dazu führen, dass der Zeitplan nicht aufrechterhalten werden kann, was in der Praxis
+		zu unerwartet hohen Entwicklungskosten führen würde. Bei mäßiger Überschreitung würde es in diesem 
+		konkreten Projekt keine nennenswerten Auswirkungen haben. Es besteht, jedoch das abstrakte Risiko bei 
+		massiver Unterschätzung des Entwicklungsaufwands, das Projekt nicht angemessen fertigstellen zu können.\par
+		\textbf{Gegenmaßnahmen:} Modulare Entwicklung von Kernfunktionen\\
+		Die Entwicklung soll sich stringent an in der Konzeptionsphase festgelegte Features halten. Diese sollen
+		möglichst modular entwickelt werden, damit Fehlentwicklungen und möglicherweise nicht praktisch umsetzbare Ideen nicht
+		das gesamte Projekt betreffen. Auch sollen Anforderungen priorisiert erfüllt werden. 
+
+	\vspace{2em}
+	\hrule
+	\textbf{\large{Risiko 2: }{Fehlende Kenntnisse und Erfahrungen mit eingesetzten Technologien}}
+	\vspace{0.4em}
+	\hrule
+    \textbf{Eintrittswahrscheinlichkeit:} Hoch\\
+    Der Projektautor verfügt bislang nur über begrenzte praktische Erfahrungen mit
+    einigen der im Projekt vorgesehenen Technologien. Insbesondere der Umfang der
+    notwendigen Einarbeitung in die verwendeten Kommunikationsprotokolle kann zum Zeitpunkt der Projektplanung nicht
+    vollständig überblickt werden.\par
+
+    \textbf{Auswirkungen:} Mittel\\
+    Eine umfangreichere als die ursprünglich angenommene Einarbeitung kann zu
+    Verzögerungen im Projektverlauf führen. Siehe \hyperlink{Zeitplanrisiko}{\underline{Risiko 1}}
+	Weiterhin besteht das Risiko, dass aufgrund fehlender Erfahrungen ungeeignete Entwurfsentscheidungen getroffen
+    werden, welche später korrigiert werden müssen.\par
+
+    \textbf{Gegenmaßnahmen:} Frühzeitige Implementierung der Kommunikationsinfrastruktur\\
+	Insbesondere die Kommunikationsprotokolle stellen mit ihrem Implementierungsaufwand eine Unwägbarkeit dar.
+	Diese sollen zu Beginn implementiert werden, um möglichst isoliert getestet und entwickelt werden zu können.
+	\newpage
+
+	\vspace{2em}
+
+	\hrule
+	\textbf{\large{Risiko 3: }{Verfügbarkeit und Integration von geeigneten Hardwarekomponenten}}
+	\vspace{0.4em}
+	\hrule
+    \textbf{Eintrittswahrscheinlichkeit:} Gering\\
+	Die Verfügbarkeit von geeigneten Hardwarekomponenten wurde im Voraus in die Projektplanung mit einbezogen.
+
+    \textbf{Auswirkungen:} Mittel\\
+	Sollten Hardwarekomponenten ungeeignet sein, könnte dies  den Projektverlauf verzögern, wenn nach Alternativen 
+	gesucht werden muss.
+	Die Beschaffung ungeeigneter Hardware, könnte auch in diesem Projekt unerwartete Kostensteigerung verursachen.
+
+    \textbf{Gegenmaßnahmen:} Frühzeitige Beschaffung, von Entwicklungshardware und hardwareunabhängige Software\\
+	Die Hardware soll frühzeitig in die Entwicklung mit einbezogen werden. Günstige Entwicklungskomponenten sollen 
+	die Umsetzbarkeit des Projekts demonstrieren, bevor hochwertige Komponenten erworben werden.
+	
+	
+   	\vspace{2em}
+
+	\hrule
+	\textbf{\large{Risiko 4: }{Integrationsrisiken der eingesetzten Software- und Protokollstacks}}
+	\vspace{0.4em}
+	\hrule
+    \textbf{Eintrittswahrscheinlichkeit:} Mittel\\
+	Das Projekt umfasst verschiedene Softwarestacks und Bibliotheken. 
+	Diese Erscheinen nach bisheriger Recherche geeignet für den Anwendungszweck und 
+	miteinander kompatibel. 
+	Ihr Zusammenspiel im Gesamtsystem kann jedoch noch nicht beurteilt werden.\par
+	
+    \textbf{Auswirkungen:} Hoch\\
+    Schwierigkeiten bei der Integration verschiedener Stacks könnten umfangreiche Anpassungen
+    der Softwarearchitektur erforderlich machen. Im ungünstigsten Fall
+    können einzelne Anforderungen aufgrund technischer Einschränkungen
+    nicht oder nur mit einem unverhältnismäßig hohen Entwicklungsaufwand
+    umgesetzt werden. 
+	Dies kann neben dem Zeitplan auch den vorgesehenen Funktionsumfang des Gesamtsystems beeinträchtigen.\par
+
+    \textbf{Gegenmaßnahmen:} Inkrementelle Entwicklung und frühzeitige Integration\\
+    Die einzelnen Softwarekomponenten und Kommunikationsschnittstellen
+    sollen zunächst weitgehend unabhängig voneinander entwickelt und
+    erprobt werden. Deren Integration soll jedoch nicht erst nach
+    vollständiger Implementierung aller Komponenten erfolgen, sondern
+    schrittweise während des Entwicklungsprozesses vorgenommen werden.
+    Dadurch sollen grundlegende Integrationsprobleme möglichst frühzeitig
+    identifiziert werden. Durch eine modulare Softwarearchitektur soll
+    zudem der Aufwand für den Austausch oder die Anpassung einzelner
+    Komponenten begrenzt werden.\par
+
+	\vspace{2em}
+	\newpage
+	\hrule
+	\textbf{\large{Risiko 5: }{Scope Creep}}
+	\vspace{0.4em}
+	\hrule
+	\textbf{Eintrittswahrscheinlichkeit:} Gering\\
+	Der Funktionsumfang des Bedienpanels lässt sich zum jetzigen Zeitpunkt bereits klar umgrenzen. 
+	Auch der Umfang der verwendeten Schnittstellen ist begrenzt. 
+	Es ist möglich die Entwicklung auf Kernfunktionalitäten zu begrenzen.\par
+	\textbf{Auswirkungen:} Gering\\ 
+	Scope Creep würde zu einer Verzögerung des Projekts führen, was bei \hyperlink{Zeitplanrisiko}{\underline{Risiko 1}} bereits
+	beschrieben in diesem Fall keine schwerwiegenden Konsequenzen hätte.\par
+	\textbf{Gegenmaßnahmen:} Beschränkung auf Kernfunktionen und modulare Erweiterung\\
+	Im Voraus benannte Kernfunktionen sollen den Umfang des Projekts so lange beschränken, bis es sich um ein 
+	funktionierendes Produkt handelt, welches bei Bedarf langfristig weiterentwickelt werden kann. Die Modularität
+	soll es ermöglichen Features später im Entwicklungsprozess noch integrieren zu können. Das soll den Fokus
+	beim Projektbeginn auf den Kernfunktionen halten.\par		
+
+
+\section{Projektstruktur und Zeitplanung}
+\subsection{Überblick der Projektkomponenten}
+Das Gesamtprojekt wird in folgende Hauptkomponenten gegliedert:
+
+\begin{itemize}
+	\item Entwicklung des physischen Panels, sowie die konzeptionelle Entwicklung seiner Funktionen 
+	\item Entwicklung der Firmware 
+	\item Entwicklung der nativen Desktopanwendung zur Konfiguration 
+	\item Entwicklung von Testszenarien 
+\end{itemize}
+
+Diese Komponenten lassen sich nur bedingt voneinander separieren. 
+Während die Entwicklung des Panels, der Firmware und der Desktopanwendung aufgrund der Funktionalität der Gesamtanwendung
+logisch voneinander abhängen, lässt sich insbesondere die Implementierung in unabhängige Teilergebnisse aufteilen, welche
+zeitlich priorisiert werden können. 
+Die Entwicklung von Testszenarien, sowie die Integration der Komponenten, sind zwar eigenständige Projektkomponenten,
+stehen jedoch in engem Zusammenhang zu den Tätigkeiten der anderen Komponenten. Dabei lassen diese sich zeitlich nicht
+vollständig von den zu entwickelnden Anwendungskomponenten trennen. 
+\newpage
+\subsection{Entwicklung des Bedienpanels}
+Der konzeptionelle Funktionsumfang des Panels, dessen physische Gestaltung und das Bedienkonzept
+hängen unmittelbar von den \hyperlink{Projektidee}{\underline{Anforderungen der Projektidee}} ab. 
+Damit ist bereits ein Großteil der benötigten Informationen zur Umsetzung dieser Projektkomponente vorhanden. 
+Die Konfigurationsmöglichkeiten der Desktopanwendung und Teile der Firmware sind wiederum abhängig von den konkreten
+Funktionalitäten des Panels.
+Daraus ergibt sich die Annahme, dass die Ausarbeitung dieser Projektkomponente die Basis des Projekts ist und als 
+erstes (vorläufig) abgeschlossen werden kann und sollte.\par
+Die Entwicklungsdokumente für diese Projektkomponente befinden sich im Ordner \hyperlink{/home/henri-32/Studium/projektSoftwareentwicklung/system\_design/panel\_design}{\underline{system\_design/panel\_design}}\\
+\vspace{1em}
+Innerhalb der Entwicklung des Bedienpanels ergeben sich folgende logische Abhängigkeiten: 
+\begin{verbatim}
+      +--------------------------------+     +------------------------------+ 
+      | benötigte Navigationsfunktionen|     | Anforderung an Bedienkonzept | 
+      +--------------------------------+     +------------------------------+
+                                     \         /
+                                      \       /
+                                       -- | --
+                                          | 
+                                          v 
+                          +---------------------------------+        
+                          | Auswahl und Anordnung der       |
+                          | physischen Elemente             |
+                          +---------------------------------+
+                                          |
+                                          |
+                                          v
+                     +-------------------------------------------+         
+                     | Darauf aufbauende Softwareimplementierung |
+                     +-------------------------------------------+
+\end{verbatim}
+\newpage
+Hieraus ergeben sich folgende Arbeitspakete (AP) und Meilensteine (M) in Bezug auf das Bedienpanel:
+\begin{description}
+	\item{\textbf{AP1 | }}{Definition und Festlegung der aufzurufenden Navigationsfunktionen}
+	\item{\textbf{AP2 | }}{Beschreibung der zusätzlich zu berücksichtigen Anforderungen an das Bedienkonzept}
+	\item{\textbf{AP3 | }}{Auswahl und Anordnung der physischen Elemente}
+	\item{\textbf{AP4 | }}{Handwerkliche Fertigung und elektrische Verschaltung des Bedienpanels}
+\vspace{3em}
+	\item{\textbf{M1 | }}{Abschluss der Bedienpanel Architektur [AP1-AP3]}
+	\item{\textbf{M2 | }}{Abschluss der Konstruktion des Bedienpanels[AP4]}
+\end{description}
+\subsection{Entwicklung der Firmware}
+Die Anforderungen an die Firmware sind im \hyperlink{../exam\_relevant\_documents/anforderungsdokument.pdf}{\underline{Anforderungsdokument}} aufgeführt und basieren auf der Aufgabe, die Eingaben am Bedienpanel an das jeweilige Navigationssystem weiterzugeben, sowie die Konfigurationsschnittstelle zu ermöglichen. Es ergeben sich folgende Arbeitspakete und Meilensteine: \\
+\vspace{2em}
+\begin{description}
+	\item{\textbf{AP5 | }}{Erfassung und Verarbeitung von Benutzereingaben}
+	\item{\textbf{AP6 | }}{Realisierung der Netzwerkschnittstelle zum Hostsystem für die\\ \hspace{1.5em} Konfigurationskommunikation}
+	\item{\textbf{AP7 | }}{Verwaltung der Betriebs und Verbindungszustände}
+	\item{\textbf{AP8 | }}{Realisierung der Konfigurationsverwaltung während der Laufzeit}
+	\item{\textbf{AP9 | }}{Realisierung der persistenten Konfigurationsverwaltung}
+	\item{\textbf{AP10 | }}{Realisierung der kabellosen Schnittstelle zum Navigationssystem}
+	\item{\textbf{AP11 | }}{Realisierung der kabelgebundenen Schnittstelle zum Navigationssystem}
+\vspace{3em}
+	\item{\textbf{M3 | }}{Abschluss der Kommunikationsinfrastruktur [AP6 AP10 AP11]}
+	\item{\textbf{M4 | }}{Abschluss der kommunikationsunabhängigen Anwendungslogik[AP5 AP7]}
+	\item{\textbf{M5 | }}{Abschluss der Konfigurationsverwaltung [AP7 AP8]}
+	\item{\textbf{M6 | }}{Abschluss der Firmware [M3-M5]}
+\end{description}
+
+\subsection{Entwicklung des Hostsystems zur Konfiguration}
+Die Anforderungen an das Hostsystem sind im \hyperlink{../exam\_relevant\_documents/anforderungsdokument.pdf}{\underline{Anforderungsdokument}} aufgeführt und basieren auf der Aufgabe, Konfigurationen bearbeiten zu können und diese an die Firmware senden zu können. Es ergeben sich folgende Arbeitspakete und Meilensteine: 
+\begin{description}
+	\item{\textbf{AP12 | }}{Realisierung der grafischen Benutzeroberfläche}
+	\item{\textbf{AP13 | }}{Definition von Datenstrukturen für die Konfiguration}
+	\item{\textbf{AP14 | }}{Realisierung der Netzwerksschnittstelle zum Mikrocontroller}
+	\item{\textbf{AP15 | }}{Bearbeitung und Verwaltung von Konfigurationen}
+\vspace{3em}
+	\item{\textbf{M7 | }}{Abschluss der hostseitigen Konfigurationslogik [AP13 AP15]}
+	\item{\textbf{M8 | }}{Abschluss der hostseitigen Grafikanwendung [AP12]}
+	\item{\textbf{M9 | }}{Abschluss der nativen Desktopanwendung [M7 M8]}
+\end{description}
+
+\subsection{Entwicklungsstrategie}
+Nach Einschätzung des Projektautors erfordert das Projekt unter Berücksichtigung des Umstandes, dass es sich um einen 
+Einzelentwickler mit beschränkter Erfahrung handelt, die Balancierung zweier teils widerstreitender Ziele.
+Einerseits ist aufgrund der mangelnden Erfahrung mit einigen Technologien eine möglichst modulare und isolierte
+Entwicklung anzustreben, um fokussiert an isolierten Problemstellungen arbeiten zu können. 
+Andererseits dürfte sich ein Großteil der Herausforderung des Projekts nicht auf die Implementierung eigener lokaler
+Fachlogik beziehen, sondern auf die die erfolgreiche Integration verschiedener Komponenten. Das gilt sowohl hinsichtlich
+verschiedener Frameworks und Softwarestacks, als auch des Umstandes, dass Desktopanwendung / Firmware / und Navigationssystem
+erfolgreich miteinander kommunizieren müssen. 
+Daher erscheint es trotz des grundsätzlichen Ziels modular und isoliert zu arbeiten nötig, die verschiedenen Komponenten
+zeitgleich zu entwickeln. 
+Dieser Zielkonflikt soll mit folgender Strategie bewältigt werden. 
+
+\textbf{Konzeptionsphase}\\
+Der Entwurf des Bedienpanels und Bedienkonzeptes soll sich unmittelbar aus den praktischen 
+\hyperlink{Projektidee}{Anforderungen der Projektidee} ableiten.
+
+Die verwendeten Technologien und Softwarestacks sollen gründlich auf ihre Eignung und Kompatibilität geprüft werden.
+
+\textbf{Entwicklungsphase}\\
+Oberste Priorität hat die Etablierung einer zuverlässigen Kommunikationsinfrastruktur.
+Hier liegt für den Projektautor die größte Unsicherheit. 
+Ziel ist es frühzeitig stabile und testbare Schnittstellen zu schaffen. 
+Da es sich bei dem Projekt um ein relativ klar umgrenzten Funktionsumfang mit klaren Anforderungsdefinitionen handelt
+sollte es möglich sein, diese Schnittstellen aus den Anforderungen und verwendeten Technologien festzulegen.
+Dies würde eine testgestriebene Entwicklung ermöglichen.
+Aus der bisherigen Erfahrung des Projektautors mit eigenen experimentellen Embedded Projekten leitet sich die (bisherige)
+zentrale Erkenntnis ab, dass spätes Umstrukturieren von Schnittstellen umfangreiche und schwer vorauszusehende 
+Änderungen nach sich ziehen kann. 
+Es ist zentrales Entwicklungsziel die frühzeitig bestehende Struktur zu nutzen um stabile Schnittstellen zu schaffen.
+
+Bei etablierter Kommunikationsinfrastruktur ist es dann möglich die eigene Anwendungslogik auf die Anforderungen der 
+Projektidee und die Eigenschaften des Bedienpanels auszurichten und auf die Infrastruktur aufzubauen.
+Die Abstraktion von Infrastruktur und saubere Kapselung der Anwendungslogik ist ein weiteres zentrales Entwicklungsziel.
+
+\textbf{Finalisierungsphase}\\
+Hier soll im besten Fall ein anforderungsbasierter Systemtest mit einer Demonstration des Gesamtsystems erfolgen.
+
+\subsection{Zeitplan}
+\begin{center}
+\begin{figure}[H]
+    \resizebox{\linewidth}{!}{%
+    \begin{ganttchart}[
+        x unit=0.46cm,
+        y unit title=0.55cm,
+        y unit chart=0.43cm,
+        hgrid,
+        vgrid,
+        title label font=\small\bfseries,
+        bar label font=\small,
+        group label font=\small\bfseries,
+        milestone label font=\small\bfseries,
+        bar height=0.62,
+        group height=0.44,
+        milestone height=0.65,
+        milestone/.append style={fill=black,draw=black},
+        bar/.append style={draw=none,fill=blue!45!black},
+        group/.append style={fill=black!60,draw=none}
+    ]{1}{15}
+        \gantttitle{Projektwochen}{15} \\
+        \gantttitlelist{1,...,15}{1} \\
+
+        \ganttbar{AP1 -- Navigationsfunktionen}{1}{1} \\
+        \ganttbar{AP2 -- Bedienkonzept}{1}{1} \\
+        \ganttbar{AP3 -- Physischer Entwurf}{1}{1} \\
+        \ganttmilestone{M1 -- Panelentwurf}{2} \\
+        \ganttbar{AP4 (P) -- Fertigung und Verschaltung}{4}{7} \\
+        \ganttmilestone{M2 -- Panelkonstruktion}{7} \\
+
+        \ganttbar{AP13 -- Netzwerkschnittstelle}{3}{6} \\
+        \ganttbar{AP5 -- Konfigurationskommunikation}{3}{6} \\
+        \ganttbar{AP9 -- Kabellose Schnittstelle}{3}{6} \\
+        \ganttbar{AP10 -- Kabelgebundene Schnittstelle}{7}{8} \\
+        \ganttmilestone{M3 -- Kommunikationsinfrastruktur}{8} \\
+        \ganttbar{AP4 (F) -- Eingabeverarbeitung}{9}{10} \\
+        \ganttbar{AP6 -- Betriebs- und Verbindungszustände}{11}{13} \\
+        \ganttmilestone{M4 -- Anwendungslogik}{13} \\
+        \ganttbar{AP7 -- Laufzeitkonfiguration}{11}{13} \\
+        \ganttbar{AP8 -- Persistente Konfiguration}{11}{13} \\
+        \ganttmilestone{M5 -- Konfigurationsverwaltung}{13} \\
+        \ganttmilestone{M6 -- Firmware}{13} \\
+
+        \ganttbar{AP12 -- Konfigurationsdatenstrukturen}{7}{9} \\
+        \ganttbar{AP11 -- Grafische Benutzeroberfläche}{8}{10} \\
+        \ganttmilestone{M8 -- Grafikanwendung}{10} \\
+        \ganttbar{AP14 -- Konfigurationsbearbeitung}{11}{14} \\
+        \ganttmilestone{M7 -- Konfigurationslogik}{14} \\
+        \ganttmilestone{M9 -- Desktopanwendung}{14} \\
+
+    \end{ganttchart}%
+    }
+    \label{fig:projektzeitplan}
+\end{figure}
+\end{center}
+
+Die Darstellung bezieht sich hauptsächlich auf die zeitliche Staffelung der Aufgabenpakete.
+Der Zeitansatz ist sehr grob und defensiv geschätzt. 
+
+\subsection{Teststrategie}
+Testszenarien sollen nicht nach der Implementierung nachträglich definiert werden. 
+Stattdessen soll Test-Driven-Developement die Entwicklungsstrategie bestimmen. 
+Unit-Tests sollen möglichst parallel zur zugehörigen Implementierung erfolgen. 
+Auch soll frühzeitig mit Integrationstests die Zusammenarbeit zwischen den Komponenten überprüft werden.
+
+\subsection{Einordnung der Aufgabenpakete und Meilensteine}
+Das erfolgreiche Bestehen von Tests soll kein eigenständiges Aufgabenpaket oder Meilenstein sein, sondern stattdessen die
+Implementierung begleiten und als Indikator für erfolgreich abgeschlossene Aufgabenpakete dienen.
+Für jedes genannte Aufgabenpaket soll im Projektverlauf eine Dokumentation über die Fertigstellung erfolgen. 
+Bei Aufgabenpaketen, welche der Konzeption oder Konstruktion dienen, soll dies textuell dokumentiert werden.
+Für softwarebezogene Aufgabenpakete sollen Testszenarien definiert werden, welche dieses Aufgabenpaket möglichst umfassend
+beschreiben. Damit könnte der Entwicklungsstand hinsichtlich der einzelnen Aufgabenpakete im Überblick behalten werden.
+
+Die Aufgabenpakete sind zum jetzigen Zeitpunkt abstrakt und unabhängig von verwendeten Technologien. 
+Aus den Anforderungs- und Spezifikationsdokumenten werden sich weitere konkrete Aufgaben ergeben. 
+Eine Zuordnung konkreter Implementierungs/Testaufgaben zu den Aufgabenpaketen, sowie ihre Dokumentation finden sich hier: 
+\hyperlink{documentation/task\_registry.md}{\underline{documentation/task\_registry.md}}
+
+
+
+
+
+
+\end{document}
