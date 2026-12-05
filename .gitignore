@@ -6,3 +6,7 @@
 *.fdb_latexmk
 *.synctex.gz
 .Aufgabenstellung_Portfolio_DLMCSPSE01_D-2.pdf
+firmware/build/*
+firmware/sdkconfig
+system_design/*.pdf
+

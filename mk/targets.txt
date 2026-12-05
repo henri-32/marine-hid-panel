@@ -4,3 +4,7 @@
 Synchronisiert die .pdf Dateien relevant für die Prüfungsleistung mit den 
 Dateien in den jeweiligen Arbeitsordnern
 =========================================================================
+							 activate_idf
+
+Aktiviert die Umgebung der ESP Entwicklungsumgebung
+=========================================================================

@@ -21,18 +21,23 @@
 Native Desktopanwendung zur Konfiguration des Bedienpanels
 }
 \end{center}
-\vfill*
+\vfill
 
-\flushleft{
+\begin{flushleft}
 \textbf{Autor:} Henri Kirchhoff \\
 \textbf{Modul: }Projekt: Software Engineering\\
 \textbf{Modulnummer:} DLMCSPSE01\_D\\
 \textbf{Tutor:} Prof. Dr. Dirk Simon
+\end{flushleft}
+
 \newpage
 \section{Allgemeines}
-Dieses Anforderungsdokument beschreibt die Anforderungen an Gesamtsystem, Firmware und GUI.\\ 
-Als Referenz für die Struktur und Systematik wurde das
-\href{https://www.nasa.gov/wp-content/uploads/2018/09/nasa_systems_engineering_handbook_0.pdf}{\underline{NASA Systems Engineering Handbook}} genutzt. 
+Dieses Anforderungsdokument beschreibt die Anforderungen an Gesamtsystem, Firmware und GUI.\\
+Als Anhaltspunkt für die Struktur und Systematik wurde das\par
+\href{https://www.nasa.gov/wp-content/uploads/2018/09/nasa_systems_engineering_handbook_0.pdf}{\underline{NASA Systems Engineering Handbook}}\par
+\vspace{0.5em}
+genutzt. 
+
 
 \section{Identifikation von Stakeholdern}
 Da es bei diesem Projekt keine Auftraggeber, Geldgeber oder an der Entwicklung beteiligte Institutionen gibt, ist die Gruppe
@@ -81,91 +86,156 @@ Der Bedarf (Need) ergibt sich aus der
 \vspace{0.5em}
 \href{../exam\_relevant\_docs/projektdokumentation}{\underline{Projektdokumentation Kapitel 1}}
 \vspace{0.5em}
-und umfasst kurz formuliert 
+und umfasst kompakt formuliert:
 
 \begin{quote}
-Die zuverlässige und ergonomische Bedienung desktopbasierter Navigationsanwendung unter maritimen Einsatzbedingungen außerhalb geschützer Räume, sowie eine native Desktopanwendung zur Konfiguration
+Die zuverlässige und ergonomische Bedienung desktopbasierter Navigationsanwendungen unter maritimen Einsatzbedingungen außerhalb geschützer Räume, sowie eine native Desktopanwendung zur Konfiguration
 \end{quote}
 
 Daraus abgeleitet ergeben sich folgende Ziele (Goals) und dazugehörige Objectives:
+\subsection{Systemübergreifende Zielsetzungen}
 
-\subsection{Funktionale Anforderungen Bedienpanel}
 \begin{description}
-	\item[G01]{Bedienbarkeit unter maritimen Bedingungen}
-		\begin{description}
-		\item[O01]{Bedienbarkeit mit Nassen Fingern}
-		\item[O02]{Bedienbarkeit mit Handschuhen}
-		\item[O03]{Bedienbarkeit bei Seegang}
-		\end{description}
+    \item[G01] Plattformunabhängigkeit
+        \begin{description}
+            \item[O01] Nutzbarkeit des Bedienpanels mit
+                unterschiedlichen Betriebssystemen.
+            \item[O02] Nutzbarkeit des Bedienpanels mit
+                unterschiedlichen Navigationsanwendungen.
+            \item[O03] Betrieb ohne Installation
+                von Gerätetreibern.
+        \end{description}
+
+    \item[G02] Wirtschaftlichkeit
+        \begin{description}
+            \item[O04] Geringe Herstellungs- und Anschaffungskosten.
+            \item[O05] Nachbaubarkeit von technisch affinen Anwendern ermöglicht durch nachvollziehbare Dokumentation.
+        \end{description}
 \end{description}
 
-\subsection{Nicht funktionale Anforderungen Bedienpanel}
+
+\subsection{Funktionale Zielsetzungen Bedienpanel}
+
 \begin{description}
-	\item[G02]{Das Bedienpanel sollte unter maritimen Bedingungen haltbar sein}
-		\begin{description}
-		\item[O05]{Die Komponententen müssen spritzwassergeschützt sein}
-		\item[O06]{Die Komponenten sollten mechanisch ausreichend robust sein}
-		\end{description}
+    \item[G03] Physische Bedienbarkeit der Navigationssoftware
+        \begin{description}
+            \item[O06] Veränderbarkeit des Kartenmaßstabs
+                und des dargestellten Kartenausschnitts.
+            \item[O07] Steuerbarkeit des Cursors und
+                Interaktion mit grafischen Bedienelementen.
+            \item[O08] Zentrierbarkeit der Kartendarstellung
+                auf die eigene Schiffsposition.
+        \end{description}
 
-	\item[G03]{Das Bedienpanel sollte benutzerfreundlich sein}
-		\begin{description}
-		\item[O07]{Das Layout sollte einfach und übersichtlich sein}
-		\item[O08]{Häufig genutzte Interaktionen sollten wenige Tastendrücke erfordern}
-		\end{description}
-
-	\item[G04]{Das Bedienpanel sollte physisch mit unterschiedlichen Systemen gekoppelt werden können}
-		\begin{description}
-		\item[O09]{Kabelgebundene Verbindungen mit Desktopsystemen sollten möglich sein}
-		\item[O10]{Kabellose Verbindungen mit Tabletsystemen sollten möglich sein}
-		\end{description}
-
-\end{description}
-\subsection{Funktionale Anforderungen Firmware}
-\begin{description}
-	\item[G04]{Plattformunabhängigkeit der verbundenen Systeme}
-		\begin{description}
-		\item[O11]{Die Schnittstelle zum System, auf welchem die Navigationsanwendung läuft, sollte unabhängig von dem Betriebssystem des Navigationssystems sein}
-		\item[O12]{Die Schnittstelle zum Hostsystem, auf welchem die Konfigurationsanwendung läuft, sollte unabhängig vom Betriebssystem des Hosts sein}
-		\item[O13]{Kabelgebundene und kabellose Protokolle sollten unterstützt werden}
-		\end{description}
-
-	\item[G05]{Erfassung von Eingaben des Bedienpanels} 
-		\begin{description}
-		\item[O14]{Eingaben werden eindeutig erfasst und weitergeleitet}
-		\end{description}
-
-	\item[G06]{Kommunikationsschnittstelle zur Konfigurationsanwendung auf dem Desktop}
-		\begin{description}
-		\item[O15]{Die Schnittstelle zur Desktopanwendung sollte Konfigurationsdaten annehmen können und im laufenden Betrieb ohne 
-weitere Interaktion des Nutzers übernehmen}
-		\end{description}
-
-	\item[G07]{Kommunikationsschnittstelle zum Navigationssystem}
-		\begin{description}
-		\item[O16]{Die Schnittstelle zum Navigationssystem sollte vordefinierte Funktionen auslösen können}
-		\end{description}
-
-\subsection{Nicht funktionale Anforderungen Firmware}
-\begin{description}
-	\item[G07]{}
+    \item[G04] Flexible Anbindung an Navigationssysteme
+        \begin{description}
+            \item[O09] Möglichkeit zur kabelgebundenen Verbindung
+                mit stationären Computersystemen.
+            \item[O10] Möglichkeit zur kabellosen Verbindung
+                mit mobilen Computersystemen.
+        \end{description}
 \end{description}
 
-\subsection{Funktionale Anforderungen Desktopanwendung}
+
+\subsection{Nichtfunktionale Zielsetzungen Bedienpanel}
+
 \begin{description}
-	\item[G08]{Kommunikationsschnittstelle zur Firmware}
-	\item[]{Verwaltung von Konfigurationen}
-	\item[]{Grafische Darstellung der Bearbeitung von Konfigurationen}
+    \item[G05] Eignung für maritime Einsatzbedingungen
+        \begin{description}
+            \item[O11] Bedienbarkeit mit nassen Händen.
+            \item[O12] Bedienbarkeit mit Handschuhen.
+            \item[O13] Bedienbarkeit bei Schiffsbewegungen.
+            \item[O14] Beständigkeit gegenüber Spritzwasser
+                und mechanischen Belastungen.
+        \end{description}
+
+    \item[G06] Ergonomische Bedienbarkeit
+        \begin{description}
+            \item[O15] Übersichtliche und intuitive Anordnung
+                der Bedienelemente.
+            \item[O16] Einhändige Bedienbarkeit der
+                wesentlichen Navigationsfunktionen.
+            \item[O17] Ausführbarkeit häufig genutzter Funktionen
+                mit möglichst wenigen Betätigungen.
+        \end{description}
 \end{description}
 
-\subsection{Nicht funktionale Anforderungen Bedienpanel}
- 
+
+\subsection{Funktionale Zielsetzungen Firmware}
+
+\begin{description}
+    \item[G07] Verarbeitung von Nutzereingaben
+        \begin{description}
+            \item[O18] Vollständige und eindeutige Erfassung
+                der Eingaben sämtlicher Bedienelemente.
+            \item[O19] Verarbeitung der Eingaben entsprechend
+                der aktiven Konfiguration.
+            \item[O20] Übertragung der zugeordneten Ereignisse an das Navigationssystem.
+        \end{description}
+\end{description}
 
 
+\subsection{Nichtfunktionale Zielsetzungen Firmware}
+
+\begin{description}
+    \item[G08] Zuverlässiges und reaktionsschnelles Betriebsverhalten
+        \begin{description}
+            \item[O21] Geringe Latenz zwischen Nutzereingabe
+                und Ausgabeereignis.
+            \item[O22] Vermeidung unbeabsichtigter
+                Ausgabeereignisse.
+            \item[O23] Aufrechterhaltung der regulären
+                Eingabeverarbeitung während eines
+                Konfigurationsvorgangs.
+        \end{description}
+\end{description}
 
 
+\subsection{Funktionale Zielsetzungen Desktopanwendung}
+
+\begin{description}
+    \item[G09] Verwaltung von Konfigurationen
+        \begin{description}
+            \item[O24] Erstellung und Bearbeitung
+                von Konfigurationen.
+            \item[O25] Lokale Speicherung und erneutes Laden
+                von Konfigurationen.
+        \end{description}
+
+    \item[G10] Konfiguration des Bedienpanels
+        \begin{description}
+            \item[O26] Abruf und Übertragung von Konfigurationen
+                über eine Kommunikationsschnittstelle
+                zur Firmware.
+            \item[O27] Grafische Darstellung und Bearbeitung
+                der konfigurierbaren Bedienelemente
+                und ihrer Eigenschaften.
+        \end{description}
+\end{description}
 
 
+\subsection{Nichtfunktionale Zielsetzungen Desktopanwendung}
 
+\begin{description}
+    \item[G11] Benutzerfreundlichkeit
+        \begin{description}
+            \item[O28] Übersichtliche und intuitive Darstellung
+                der Konfigurationsmöglichkeiten.
+            \item[O29] Durchführbarkeit sämtlicher regulärer
+                Konfigurationsvorgänge ohne manuelle
+                Bearbeitung von Konfigurationsdateien.
+			\item[O30] Konfigurationsmanipulation sollte so weit abstrahiert sein, dass sie durch technisch nicht affine 
+Nutzer vorgenommen werden kann
+        \end{description}
+\end{description}
+
+\section{Glossar}
+\begin{description}
+	\item[Bedienpanel / Control Panel / CP] Die physische Bedieneinheit mit ihren Knöpfen Schaltern etc. 
+	\item[Firmware] Die Software auf dem Mikrocontroller, welcher die Bedieneinheit auswertet und Netzwerkkommunikation ermöglicht
+	\item[GUI] Die grafische Benutzeroberfläche der Desktopanwendung zur Konfiguration
+	\item[OCPN] OpenCPN als Referenznavigationsanwendung
+\end{description}
 
 
 
