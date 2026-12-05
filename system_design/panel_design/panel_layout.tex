@@ -8,14 +8,14 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{tabularx}
-\usepackage{hyperref}
+\usepackage[hidelinks]{hyperref}
 
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.5em}
 
 \begin{document}
 
-\part{Entwurf des Bedienpanels}
+{\LARGE \textbf{Entwurf des Bedienpanels}}
 \section{1. Übersicht}
 In diesem Dokument wird der physische Aufbau des Bedienpanels dargestellt, sowie begründet und die Zuordnung von Tasten zu Funktionen dargestellt. 
 \par 
@@ -81,16 +81,21 @@ Den Tasten werden die in der folgenden Tabelle beschriebenen Funktionen zugeordn
 \vspace{1em}
 Der 'Network' Schalter schaltet die Netzwerkfunktionalität und der 'Power' Schalter die Stromführung zum Panel und Mikrocontroller. 
 Für eine ausführliche Beschreibung der hier genannten Funktionen siehe: 
-\href{run:./panel\_functions.pdf}{./panel\_functions.pdf}
+\href{run:./panel\_functions.pdf}{\underline{Panelfunktionen}}
 \par
 \vspace{1.0em}
 \section{4. Begründung der Anordnung / Zuordnung}
-Die Ergonomie des Panels wurde auf die am häufigsten genutzten Bedienelemente fokussiert. \\
-Das Verschieben der Karte soll, ähnlich den Pfeiltasten auf einer Tastatur, mit Zeige- Mittel- und Ringfinger möglich sein.\\
-Diese Finger sollen auch für die Bedienung des Joysticks und des Left und Right Clicks für die Mausinteraktion genutzt werden können. \\
-Da das Zoomen sowohl beim Verschieben der Karte, als auch bei Mausinteraktionen häufig eingesetzt wird, sind die Zoom Tasten zwischen diesen beiden 'Einheiten' angebracht. \\
-Center Ship wird als eigene Taste neben den 'Pan' Pfeilen ausgeführt, da der Toggle nötig ist, um die Karte manuell verschieben, und danach wieder zentrieren.
-Die Wartumgsschalter sind als Kippschalter (Damit der Zustand optisch erkennbar ist) oberhalb der anderen Tasten angebracht, sodass eine unabsichtliche Bedienung unwahrscheinlich ist. Aus kostentechnischen Gründen und zugunsten der Kompaktheit wurden die Optionen nicht als eigene physische Tasten ausgeführt. Da es trotzdem nicht nötig sein soll, komplexe Tastenkombinationen auszuführen, wird mittels des 'Layer' Schalters das Optionslayer persistent aktiviert oder deaktiviert. 
+Die Ergonomie des Panels wurde auf die am häufigsten genutzten Bedienelemente fokussiert. \\ Das Verschieben der Karte
+soll, ähnlich den Pfeiltasten auf einer Tastatur, mit Zeige- Mittel- und Ringfinger möglich sein.\\ Diese Finger sollen
+auch für die Bedienung des Joysticks und des Left und Right Clicks für die Mausinteraktion genutzt werden können. \\ Da
+das Zoomen sowohl beim Verschieben der Karte, als auch bei Mausinteraktionen häufig eingesetzt wird, sind die Zoom
+Tasten zwischen diesen beiden 'Einheiten' angebracht. \\ Center Ship wird als eigene Taste neben den 'Pan' Pfeilen
+ausgeführt, da der Toggle nötig ist, um die Karte manuell zu verschieben, und danach wieder zu zentrieren. \\
+Die Wartungsschalter sind als Kippschalter (Zustand bleibt optisch erkennbar) oberhalb der anderen Tasten angebracht,
+sodass eine unabsichtliche Bedienung unwahrscheinlich ist. Aus kostentechnischen Gründen, sowie zugunsten der Kompaktheit
+wurden die Optionen nicht als eigene physische Tasten ausgeführt. Da es auch nicht nötig sein soll, komplexe
+Tastenkombinationen auszuführen, wird mittels des 'Layer' Schalters das Optionslayer persistent aktiviert oder
+deaktiviert. 
 
 
 

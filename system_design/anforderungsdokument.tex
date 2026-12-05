@@ -1,0 +1,172 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[ngerman]{babel}
+\usepackage[hidelinks]{hyperref}
+\usepackage[
+	top=25mm,
+	bottom=25mm,
+	left=25mm,
+	right=25mm,
+]{geometry}
+\usepackage{enumitem}
+\setlist[description]{font=\normalfont\bfseries}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\begin{document}
+\vspace*{6cm}
+\begin{center}
+{\LARGE \textbf{Anforderungsdokument}}\par
+\vspace{2em}
+{\Large Plattformneutrales Bedienpanel zur maritimen Navigation\\
+Native Desktopanwendung zur Konfiguration des Bedienpanels
+}
+\end{center}
+\vfill*
+
+\flushleft{
+\textbf{Autor:} Henri Kirchhoff \\
+\textbf{Modul: }Projekt: Software Engineering\\
+\textbf{Modulnummer:} DLMCSPSE01\_D\\
+\textbf{Tutor:} Prof. Dr. Dirk Simon
+\newpage
+\section{Allgemeines}
+Dieses Anforderungsdokument beschreibt die Anforderungen an Gesamtsystem, Firmware und GUI.\\ 
+Als Referenz für die Struktur und Systematik wurde das
+\href{https://www.nasa.gov/wp-content/uploads/2018/09/nasa_systems_engineering_handbook_0.pdf}{\underline{NASA Systems Engineering Handbook}} genutzt. 
+
+\section{Identifikation von Stakeholdern}
+Da es bei diesem Projekt keine Auftraggeber, Geldgeber oder an der Entwicklung beteiligte Institutionen gibt, ist die Gruppe
+der Stakeholder eng begrenzt. 
+Als zentraler Key-Stakeholder wird bei diesem Projekt der 'Customer' identifiziert.
+Zum einen handelt es sich dabei um den Projektautor, welcher faktisch Endnutzer der Anwendung sein wird.
+Zum anderen handelt es sich um eine Gruppe möglicher Nutzer des Endprodukts.\\
+Es wird angenommen, dass es eine solche Gruppe gibt, welche eine gemeinsame Schnittmenge von Anforderungen zu denen 
+des Projektautors hat.
+Die angenommene Gruppe an potentiellen Nutzern kann mit folgenden Attributen beschrieben werden: 
+
+\begin{itemize}
+	\item Nutzer von Navigationssoftware im maritimen Umfeld
+	\item Nutzung handelsüblicher Computersysteme zur Navigation
+          anstelle proprietärer Kartenplotter.
+	\item Nutzung der Software in Umgebungen (Außerhalb umbauter Cockpits), welche Toucheingaben stark erschweren
+	\item Beschränkte finanzielle Ressourcen
+	\item Technisch affin, sodass eine DIY Lösung in Erwägung gezogen wird 
+\end{itemize}
+
+{\footnotesize [Anmerkung: In der Zielsetzung der Projektübersicht wird genannt, dass die Anwendung von nicht technisch
+versierten Nutzern verwendet können werden soll. Dies bleibt das Ziel der Entwicklung, auch wenn praktisch davon ausgegangen 
+werden kann, dass das Projekt nur für technisch versierte Nutzer von Interesse ist.]}
+
+Dabei können diese Customer in diesem Fall verschiedene Anforderungen an das System haben, welche sich als unterschiedliche 
+Stakeholder Rollen darstellen lassen könnten. Dazu gehören: 
+
+\begin{itemize}
+	\item 'Operator' des Systems auf dem Schiff während der Navigation 
+	\item Installateur des Systems
+	\item Dauerhafter Betreiber des Systems
+\end{itemize}
+
+Diese sollen hier im Requirements Engineering nicht künstlich differenziert werden. 
+\newpage
+
+Da es sich um eine Prüfungsleistung handelt stellt auch die IU bzw. der Projektbetreuer einen Stakeholder dar. 
+Die hieraus entstehenden Anforderungen betreffen in erster Linie die Nachvollziehbarkeit der Entwicklung, sowie die 
+Projektdokumentation. Diese werden im folgenden Anforderungsdokument nicht explizit aufgeführt, da Anforderungen an 
+das zu entwickelnde System konkretisiert werden sollen.  
+
+
+\section{Anforderungen}
+Die Anforderungen werden in Need, Goals und Objectives unterschieden.
+Der Bedarf (Need) ergibt sich aus der 
+\vspace{0.5em}
+\href{../exam\_relevant\_docs/projektdokumentation}{\underline{Projektdokumentation Kapitel 1}}
+\vspace{0.5em}
+und umfasst kurz formuliert 
+
+\begin{quote}
+Die zuverlässige und ergonomische Bedienung desktopbasierter Navigationsanwendung unter maritimen Einsatzbedingungen außerhalb geschützer Räume, sowie eine native Desktopanwendung zur Konfiguration
+\end{quote}
+
+Daraus abgeleitet ergeben sich folgende Ziele (Goals) und dazugehörige Objectives:
+
+\subsection{Funktionale Anforderungen Bedienpanel}
+\begin{description}
+	\item[G01]{Bedienbarkeit unter maritimen Bedingungen}
+		\begin{description}
+		\item[O01]{Bedienbarkeit mit Nassen Fingern}
+		\item[O02]{Bedienbarkeit mit Handschuhen}
+		\item[O03]{Bedienbarkeit bei Seegang}
+		\end{description}
+\end{description}
+
+\subsection{Nicht funktionale Anforderungen Bedienpanel}
+\begin{description}
+	\item[G02]{Das Bedienpanel sollte unter maritimen Bedingungen haltbar sein}
+		\begin{description}
+		\item[O05]{Die Komponententen müssen spritzwassergeschützt sein}
+		\item[O06]{Die Komponenten sollten mechanisch ausreichend robust sein}
+		\end{description}
+
+	\item[G03]{Das Bedienpanel sollte benutzerfreundlich sein}
+		\begin{description}
+		\item[O07]{Das Layout sollte einfach und übersichtlich sein}
+		\item[O08]{Häufig genutzte Interaktionen sollten wenige Tastendrücke erfordern}
+		\end{description}
+
+	\item[G04]{Das Bedienpanel sollte physisch mit unterschiedlichen Systemen gekoppelt werden können}
+		\begin{description}
+		\item[O09]{Kabelgebundene Verbindungen mit Desktopsystemen sollten möglich sein}
+		\item[O10]{Kabellose Verbindungen mit Tabletsystemen sollten möglich sein}
+		\end{description}
+
+\end{description}
+\subsection{Funktionale Anforderungen Firmware}
+\begin{description}
+	\item[G04]{Plattformunabhängigkeit der verbundenen Systeme}
+		\begin{description}
+		\item[O11]{Die Schnittstelle zum System, auf welchem die Navigationsanwendung läuft, sollte unabhängig von dem Betriebssystem des Navigationssystems sein}
+		\item[O12]{Die Schnittstelle zum Hostsystem, auf welchem die Konfigurationsanwendung läuft, sollte unabhängig vom Betriebssystem des Hosts sein}
+		\item[O13]{Kabelgebundene und kabellose Protokolle sollten unterstützt werden}
+		\end{description}
+
+	\item[G05]{Erfassung von Eingaben des Bedienpanels} 
+		\begin{description}
+		\item[O14]{Eingaben werden eindeutig erfasst und weitergeleitet}
+		\end{description}
+
+	\item[G06]{Kommunikationsschnittstelle zur Konfigurationsanwendung auf dem Desktop}
+		\begin{description}
+		\item[O15]{Die Schnittstelle zur Desktopanwendung sollte Konfigurationsdaten annehmen können und im laufenden Betrieb ohne 
+weitere Interaktion des Nutzers übernehmen}
+		\end{description}
+
+	\item[G07]{Kommunikationsschnittstelle zum Navigationssystem}
+		\begin{description}
+		\item[O16]{Die Schnittstelle zum Navigationssystem sollte vordefinierte Funktionen auslösen können}
+		\end{description}
+
+\subsection{Nicht funktionale Anforderungen Firmware}
+\begin{description}
+	\item[G07]{}
+\end{description}
+
+\subsection{Funktionale Anforderungen Desktopanwendung}
+\begin{description}
+	\item[G08]{Kommunikationsschnittstelle zur Firmware}
+	\item[]{Verwaltung von Konfigurationen}
+	\item[]{Grafische Darstellung der Bearbeitung von Konfigurationen}
+\end{description}
+
+\subsection{Nicht funktionale Anforderungen Bedienpanel}
+ 
+
+
+
+
+
+
+
+
+
+
+\end{document}

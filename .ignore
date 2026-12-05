@@ -1,0 +1,8 @@
+*.pdf
+*.aux
+*.synctex.gz
+*.out
+*.fls
+*.toc
+*.fdb_latexmk
+

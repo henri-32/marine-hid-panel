@@ -237,7 +237,7 @@ Die Konfigurationsmöglichkeiten der Desktopanwendung und Teile der Firmware sin
 Funktionalitäten des Panels.
 Daraus ergibt sich die Annahme, dass die Ausarbeitung dieser Projektkomponente die Basis des Projekts ist und als 
 erstes (vorläufig) abgeschlossen werden kann und sollte.\par
-Die Entwicklungsdokumente für diese Projektkomponente befinden sich im Ordner \hyperlink{/home/henri-32/Studium/projektSoftwareentwicklung/system\_design/panel\_design}{\underline{system\_design/panel\_design}}\\
+Die Entwicklungsdokumente für diese Projektkomponente befinden sich im Ordner \href{/home/henri-32/Studium/projektSoftwareentwicklung/system\_design/panel\_design}{\underline{system\_design/panel\_design}}\\
 \vspace{1em}
 Innerhalb der Entwicklung des Bedienpanels ergeben sich folgende logische Abhängigkeiten: 
 \begin{verbatim}
@@ -263,23 +263,23 @@ Innerhalb der Entwicklung des Bedienpanels ergeben sich folgende logische Abhän
 \newpage
 Hieraus ergeben sich folgende Arbeitspakete (AP) und Meilensteine (M) in Bezug auf das Bedienpanel:
 \begin{description}
-	\item{\textbf{AP1 | }}{Definition und Festlegung der aufzurufenden Navigationsfunktionen}
-	\item{\textbf{AP2 | }}{Beschreibung der zusätzlich zu berücksichtigen Anforderungen an das Bedienkonzept}
-	\item{\textbf{AP3 | }}{Auswahl und Anordnung der physischen Elemente}
-	\item{\textbf{AP4 | }}{Handwerkliche Fertigung und elektrische Verschaltung des Bedienpanels}
+	\item{\textbf{AP01 | }}{Definition und Festlegung der aufzurufenden Navigationsfunktionen}
+	\item{\textbf{AP02 | }}{Beschreibung der zusätzlich zu berücksichtigen Anforderungen an das Bedienkonzept}
+	\item{\textbf{AP03 | }}{Auswahl und Anordnung der physischen Elemente}
+	\item{\textbf{AP04 | }}{Handwerkliche Fertigung und elektrische Verschaltung des Bedienpanels}
 \vspace{3em}
 	\item{\textbf{M1 | }}{Abschluss der Bedienpanel Architektur [AP1-AP3]}
 	\item{\textbf{M2 | }}{Abschluss der Konstruktion des Bedienpanels[AP4]}
 \end{description}
 \subsection{Entwicklung der Firmware}
-Die Anforderungen an die Firmware sind im \hyperlink{../exam\_relevant\_documents/anforderungsdokument.pdf}{\underline{Anforderungsdokument}} aufgeführt und basieren auf der Aufgabe, die Eingaben am Bedienpanel an das jeweilige Navigationssystem weiterzugeben, sowie die Konfigurationsschnittstelle zu ermöglichen. Es ergeben sich folgende Arbeitspakete und Meilensteine: \\
+Die Anforderungen an die Firmware sind im \href{../exam\_relevant\_docs/anforderungsdokument.pdf}{\underline{Anforderungsdokument}} aufgeführt und basieren auf der Aufgabe, die Eingaben am Bedienpanel an das jeweilige Navigationssystem weiterzugeben, sowie die Konfigurationsschnittstelle zu ermöglichen. Es ergeben sich folgende Arbeitspakete und Meilensteine: \\
 \vspace{2em}
 \begin{description}
-	\item{\textbf{AP5 | }}{Erfassung und Verarbeitung von Benutzereingaben}
-	\item{\textbf{AP6 | }}{Realisierung der Netzwerkschnittstelle zum Hostsystem für die\\ \hspace{1.5em} Konfigurationskommunikation}
-	\item{\textbf{AP7 | }}{Verwaltung der Betriebs und Verbindungszustände}
-	\item{\textbf{AP8 | }}{Realisierung der Konfigurationsverwaltung während der Laufzeit}
-	\item{\textbf{AP9 | }}{Realisierung der persistenten Konfigurationsverwaltung}
+	\item{\textbf{AP05 | }}{Erfassung und Verarbeitung von Benutzereingaben}
+	\item{\textbf{AP06 | }}{Realisierung der Netzwerkschnittstelle zum Hostsystem für die\\ \hspace{1.5em} Konfigurationskommunikation}
+	\item{\textbf{AP07 | }}{Verwaltung der Betriebs und Verbindungszustände}
+	\item{\textbf{AP08 | }}{Realisierung der Konfigurationsverwaltung während der Laufzeit}
+	\item{\textbf{AP09 | }}{Realisierung der persistenten Konfigurationsverwaltung}
 	\item{\textbf{AP10 | }}{Realisierung der kabellosen Schnittstelle zum Navigationssystem}
 	\item{\textbf{AP11 | }}{Realisierung der kabelgebundenen Schnittstelle zum Navigationssystem}
 \vspace{3em}
@@ -290,7 +290,7 @@ Die Anforderungen an die Firmware sind im \hyperlink{../exam\_relevant\_document
 \end{description}
 
 \subsection{Entwicklung des Hostsystems zur Konfiguration}
-Die Anforderungen an das Hostsystem sind im \hyperlink{../exam\_relevant\_documents/anforderungsdokument.pdf}{\underline{Anforderungsdokument}} aufgeführt und basieren auf der Aufgabe, Konfigurationen bearbeiten zu können und diese an die Firmware senden zu können. Es ergeben sich folgende Arbeitspakete und Meilensteine: 
+Die Anforderungen an das Hostsystem sind im \href{../exam\_relevant\_docs/anforderungsdokument.pdf}{\underline{Anforderungsdokument}} aufgeführt und basieren auf der Aufgabe, Konfigurationen bearbeiten zu können und diese an die Firmware senden zu können. Es ergeben sich folgende Arbeitspakete und Meilensteine: 
 \begin{description}
 	\item{\textbf{AP12 | }}{Realisierung der grafischen Benutzeroberfläche}
 	\item{\textbf{AP13 | }}{Definition von Datenstrukturen für die Konfiguration}
@@ -364,23 +364,23 @@ Hier soll im besten Fall ein anforderungsbasierter Systemtest mit einer Demonstr
         \gantttitle{Projektwochen}{15} \\
         \gantttitlelist{1,...,15}{1} \\
 
-        \ganttbar{AP1 -- Navigationsfunktionen}{1}{1} \\
-        \ganttbar{AP2 -- Bedienkonzept}{1}{1} \\
-        \ganttbar{AP3 -- Physischer Entwurf}{1}{1} \\
+        \ganttbar{AP01 -- Navigationsfunktionen}{1}{1} \\
+        \ganttbar{AP02 -- Bedienkonzept}{1}{1} \\
+        \ganttbar{AP03 -- Physischer Entwurf}{1}{1} \\
         \ganttmilestone{M1 -- Panelentwurf}{2} \\
-        \ganttbar{AP4 (P) -- Fertigung und Verschaltung}{4}{7} \\
+        \ganttbar{AP04 -- Fertigung und Verschaltung}{4}{7} \\
         \ganttmilestone{M2 -- Panelkonstruktion}{7} \\
 
         \ganttbar{AP13 -- Netzwerkschnittstelle}{3}{6} \\
-        \ganttbar{AP5 -- Konfigurationskommunikation}{3}{6} \\
-        \ganttbar{AP9 -- Kabellose Schnittstelle}{3}{6} \\
+        \ganttbar{AP05 -- Konfigurationskommunikation}{3}{6} \\
+        \ganttbar{AP09 -- Kabellose Schnittstelle}{3}{6} \\
         \ganttbar{AP10 -- Kabelgebundene Schnittstelle}{7}{8} \\
         \ganttmilestone{M3 -- Kommunikationsinfrastruktur}{8} \\
-        \ganttbar{AP4 (F) -- Eingabeverarbeitung}{9}{10} \\
-        \ganttbar{AP6 -- Betriebs- und Verbindungszustände}{11}{13} \\
+        \ganttbar{AP04  -- Eingabeverarbeitung}{9}{10} \\
+        \ganttbar{AP06 -- Betriebs- und Verbindungszustände}{11}{13} \\
         \ganttmilestone{M4 -- Anwendungslogik}{13} \\
-        \ganttbar{AP7 -- Laufzeitkonfiguration}{11}{13} \\
-        \ganttbar{AP8 -- Persistente Konfiguration}{11}{13} \\
+        \ganttbar{AP07 -- Laufzeitkonfiguration}{11}{13} \\
+        \ganttbar{AP08 -- Persistente Konfiguration}{11}{13} \\
         \ganttmilestone{M5 -- Konfigurationsverwaltung}{13} \\
         \ganttmilestone{M6 -- Firmware}{13} \\
 
@@ -417,7 +417,7 @@ beschreiben. Damit könnte der Entwicklungsstand hinsichtlich der einzelnen Aufg
 Die Aufgabenpakete sind zum jetzigen Zeitpunkt abstrakt und unabhängig von verwendeten Technologien. 
 Aus den Anforderungs- und Spezifikationsdokumenten werden sich weitere konkrete Aufgaben ergeben. 
 Eine Zuordnung konkreter Implementierungs/Testaufgaben zu den Aufgabenpaketen, sowie ihre Dokumentation finden sich hier: 
-\hyperlink{documentation/task\_registry.md}{\underline{documentation/task\_registry.md}}
+\href{documentation/task\_registry.md}{\underline{documentation/task\_registry.md}}
 
 
 
