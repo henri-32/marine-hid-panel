@@ -1,1 +1,20 @@
-extern "C" void app_main(){};
+#include "components/configuration_interface/init.h"
+#include "nvs_flash.h"
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
+static const char* TAG = "MAIN ENTRY";
+
+extern "C" void app_main() {
+  esp_err_t ret = nvs_flash_init();
+  if (ret == ESP_ERR_NVS_NO_FREE_PAGES ||
+      ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+    ESP_ERROR_CHECK(nvs_flash_erase());
+    ret = nvs_flash_init();
+  }
+
+  ESP_ERROR_CHECK(ret);
+  ESP_LOGI(TAG, "NVS initialized");
+  wifi_initialize_access_point();
+};
