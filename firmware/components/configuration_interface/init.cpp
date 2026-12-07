@@ -2,14 +2,11 @@
 #include "esp_log.h"
 #include "esp_netif.h"
 #include "esp_wifi.h"
-#include "freertos/FreeRTOS.h"
+#include "freertos/FreeRTOS.h" // IWYU pragma: keep
 #include "freertos/task.h"
 #include "tcp_server.h"
 #include <cstdint>
 #include <string.h>
-
-#include "lwip/err.h"
-#include "lwip/sys.h"
 
 static const char *TAG = "WIFI AP";
 static TaskHandle_t tcp_server_task_handle = nullptr;
@@ -65,6 +62,7 @@ void wifi_initialize_access_point() {
 
   ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_AP));
   ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &wifi_config));
+  // Irgendwann auf den Netzwerkschalter des Panels binden
   ESP_ERROR_CHECK(esp_wifi_start());
   ESP_LOGI(TAG, "started");
 }
