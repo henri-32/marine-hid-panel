@@ -9,4 +9,7 @@
 firmware/build/*
 firmware/sdkconfig
 system_design/*.pdf
+/third_party/*
+*/compile_commands.json
+GUI/build/*
 
