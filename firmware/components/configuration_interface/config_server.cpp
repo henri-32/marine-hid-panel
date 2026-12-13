@@ -1,4 +1,4 @@
-#include "tcp_server.h" // IWYU pragma: keep
+#include "config_server.h" // IWYU pragma: keep
 #include "cc.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h" // IWYU pragma: keep
@@ -86,9 +86,9 @@ static void config_server_task(void *args) {
       // Entspricht der im discover_callback()
       if (buffer & CONFIG_GUI_IDENTIFICATION_TAG) {
       //Dem client wird der TCP Port auf seine "Discovery Anfrage" mitgeteilt. 
-        uint16_t buffer = listening_addr.sin_port;
+        uint16_t msg = listening_addr.sin_port;
 
-        if (sendto(discovery_fd, &buffer, sizeof(buffer), 0,
+        if (sendto(discovery_fd, &msg, sizeof(msg), 0,
                    reinterpret_cast<sockaddr *>(&client_udp_addr),
                    client_udp_len) <= 0) {
           ESP_LOGE(TAG, "Sharing TCP Port via UDP failed");

@@ -1,4 +1,4 @@
-idf_component_register(SRCS "init.cpp" "tcp_server.cpp"
+idf_component_register(SRCS "init.cpp" "config_server.cpp"
 	REQUIRES 
 		esp_event
 		esp_wifi
