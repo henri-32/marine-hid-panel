@@ -16,5 +16,5 @@ extern "C" void app_main() {
 
   ESP_ERROR_CHECK(ret);
   ESP_LOGI(TAG, "NVS initialized");
-  wifi_initialize_access_point();
+  initialize_config_network();
 };

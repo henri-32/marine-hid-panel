@@ -1,76 +1,149 @@
 #include "tcp_server.h" // IWYU pragma: keep
+#include "cc.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h" // IWYU pragma: keep
 #include "freertos/task.h"
+#include "shared_types.h"
 
 #include "lwip/inet.h" // IWYU pragma: keep
 #include "lwip/sockets.h"
+#include "sys/poll.h"
+#include <cstdint>
 
 const static char *TAG = "TCP SERVER Task";
 
-static void tcp_server_task(void *args) {
+/* Dieser Task überwacht die vorgesehene TCP Verbindung, sowie den UDP Port zur
+ * Discovery*/
+static void config_server_task(void *args) {
+  static uint32_t notification = 0;
 
-  int listening_socket = socket(AF_INET, SOCK_STREAM, 0);
+  int discovery_fd = socket(AF_INET, SOCK_DGRAM, 0);
+  int listening_fd = socket(AF_INET, SOCK_STREAM, 0);
+  int client_fd = -1;
 
-  if (listening_socket <= 0) {
+  if (listening_fd <= 0) {
     ESP_LOGE(TAG, "Could not create Server socket");
   }
+
+  sockaddr_in discovery_addr{};
+  inet_pton(AF_INET, "0.0.0.0", &discovery_addr.sin_addr);
+  discovery_addr.sin_family = AF_INET;
+  discovery_addr.sin_port = htons(10110);
 
   sockaddr_in listening_addr{};
   inet_pton(AF_INET, "0.0.0.0", &listening_addr.sin_addr);
   listening_addr.sin_family = AF_INET;
   listening_addr.sin_port = htons(10110);
 
-  if (bind(listening_socket,
-           reinterpret_cast<const sockaddr *>(&listening_addr),
+  if (bind(discovery_fd, reinterpret_cast<const sockaddr *>(&discovery_addr),
+           sizeof(discovery_addr)) != 0) {
+    ESP_LOGE(TAG, "Could not bind UDP Socket");
+  };
+
+  if (bind(listening_fd, reinterpret_cast<const sockaddr *>(&listening_addr),
            sizeof(listening_addr)) != 0) {
 
-    ESP_LOGE(TAG, "Could not bind Server Socket");
+    ESP_LOGE(TAG, "Could not bind TCP Socket");
   }
 
-  if (listen(listening_socket, 0) != 0) {
+  if (listen(listening_fd, 0) != 0) {
     ESP_LOGE(TAG, "Could not listen to Server socket");
   };
 
+  sockaddr_in client_udp_addr{};
+  socklen_t client_udp_len = sizeof(client_udp_addr);
+
   sockaddr_in client_addr{};
   socklen_t client_len = sizeof(client_addr);
-  pollfd fds[2]{};
 
-  fds[0].fd = listening_socket;
-  fds[0].events = POLLIN;
+  pollfd fds[3]{};
 
-  fds[1].fd = -1;
+  fds[0].fd = discovery_fd;
+  fds[0].fd = POLLIN;
+
+  fds[1].fd = listening_fd;
   fds[1].events = POLLIN;
+
+  fds[2].fd = -1;
+  fds[2].events = POLLIN;
 
   while (true) {
 
-    poll(fds, 2, -1);
+    poll(fds, 3, 1000);
 
+    //========================================================================================
+    // Behandlung des UDP Discovery Sockets
+    //========================================================================================
     if (fds[0].revents & POLLIN) {
+      uint16_t buffer = 0;
+      if (recvfrom(discovery_fd, &buffer, sizeof(buffer), 0,
+                   reinterpret_cast<sockaddr *>(&client_udp_addr),
+                   &client_udp_len) <= 0) {
+        ESP_LOGE(TAG,
+                 "Recieving from POLLIN ready UDP Discovery Socket failed");
+      }
 
-      int client_fd =
-          accept(listening_socket, reinterpret_cast<sockaddr *>(&client_addr),
+      // Entspricht der im discover_callback()
+      if (buffer & CONFIG_GUI_IDENTIFICATION_TAG) {
+      //Dem client wird der TCP Port auf seine "Discovery Anfrage" mitgeteilt. 
+        uint16_t buffer = listening_addr.sin_port;
+
+        if (sendto(discovery_fd, &buffer, sizeof(buffer), 0,
+                   reinterpret_cast<sockaddr *>(&client_udp_addr),
+                   client_udp_len) <= 0) {
+          ESP_LOGE(TAG, "Sharing TCP Port via UDP failed");
+        }
+      }
+    }
+
+    //========================================================================================
+    // Behandlung des TCP Listening Sockets
+    //========================================================================================
+    if (fds[1].revents & POLLIN) {
+
+      client_fd =
+          accept(listening_fd, reinterpret_cast<sockaddr *>(&client_addr),
                  &client_len);
       // TODO wird in jeder iteration überschrieben
       // Listening muss nach Accept nicht mehr überwacht werden
       fds[1].fd = client_fd;
     }
-    
 
     // TODO Sollte am besten in Irgendeinen Buffer geschrieben werden, der von
     // anderen Tasks erreichbar ist.
-    if (fds[1].revents & POLLIN) {
+    // Client Socket
+    //========================================================================================
+    // Behandlung des TCP Client sockets
+    //========================================================================================
+    if (fds[2].revents & POLLIN) {
+    }
+
+    // Erhält die config_server_task STOP_CONFIG_NETWORK task notification
+    // werden die Ressourcen bereinigt der Task gelöscht
+    if (xTaskNotifyWait(0, UINT32_MAX, &notification, 0) == pdTRUE) {
+      if (notification & STOP_CONFIG_NETWORK) {
+
+        if (listening_fd >= 0) {
+          close(listening_fd);
+        }
+        if (client_fd >= 0) {
+          close(client_fd);
+        }
+
+        vTaskDelete(nullptr);
+      }
     }
   };
 
+  // Falls die WhileSchleife verlassen wird
   vTaskDelete(nullptr);
 }
 
-TaskHandle_t initialize_tcp_server() {
+TaskHandle_t initialize_config_servers() {
 
-  static TaskHandle_t tcp_task_handle = nullptr;
-  xTaskCreate(tcp_server_task, "tcp_server", 4096, nullptr, 5,
-              &tcp_task_handle);
-
-  return tcp_task_handle;
+  // TODO Task Handle wird außerhalb gerade nicht genutzt
+  static TaskHandle_t config_server_th = nullptr;
+  xTaskCreate(config_server_task, "tcp_server", 4096, nullptr, 5,
+              &config_server_th);
+  return config_server_th;
 }

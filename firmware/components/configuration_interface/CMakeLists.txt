@@ -5,4 +5,7 @@ idf_component_register(SRCS "init.cpp" "tcp_server.cpp"
 		nvs_flash 
 		lwip
 
-	INCLUDE_DIRS "." )
+	INCLUDE_DIRS 
+		"." 
+		"../../../shared_types"
+)

@@ -1,5 +1,4 @@
 #include "init.h"
-#include "esp_log.h"
 #include "esp_netif.h"
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h" // IWYU pragma: keep
@@ -8,40 +7,42 @@
 #include <cstdint>
 #include <string.h>
 
-static const char *TAG = "WIFI AP";
-static TaskHandle_t tcp_server_task_handle = nullptr;
+static TaskHandle_t config_servers_th = nullptr;
 
 static void wifi_event_handler(void *args, esp_event_base_t event_base,
                                int32_t event_id, void *event_data) {
 
+  /* Dieser Eventhandler bindet die tcp_server Task an den AP Status des ESP,
+   * ergo wenn das Netzwerk abgeschaltet wird, braucht die tcp task nicht
+   * bestehen*/
   switch (event_id) {
   case WIFI_EVENT_AP_START:
-    if (tcp_server_task_handle == nullptr) {
-      tcp_server_task_handle = initialize_tcp_server();
+    if (config_servers_th == nullptr) {
+      config_servers_th = initialize_config_servers();
     }
     break;
 
   case WIFI_EVENT_AP_STOP:
-    if (tcp_server_task_handle != nullptr) {
-    //TODO UNSICHERE RESSOURCENVERWALTUNG
-      vTaskDelete(tcp_server_task_handle);
+    if (config_servers_th != nullptr) {
+      xTaskNotify(config_servers_th, STOP_CONFIG_NETWORK, eSetBits);
+      vTaskDelete(config_servers_th);
     }
-    tcp_server_task_handle = nullptr;
+    config_servers_th = nullptr;
   }
 }
 
 static void ip_event_handler(void *args, esp_event_base_t event_base,
                              int32_t event_id, void *event_data) {}
 
-void wifi_initialize_access_point() {
-  // Initialisieren der nötigen Infrastruktur
+void initialize_config_network() {
+  // Initialisieren der nötigen WLAN Infrastruktur
   // TODO Diese Error Checks könnten im Fehlerfall das Programm stoppen eigene
   // Fehlerbehandlung noch nötig
   ESP_ERROR_CHECK(esp_netif_init());
   ESP_ERROR_CHECK(esp_event_loop_create_default());
   esp_netif_create_default_wifi_ap();
 
-  // wifi mit def cfg Initialisieren (siehe esp-idf documentation)
+  // wifi mit der cfg Initialisieren (siehe esp-idf documentation)
   wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
   ESP_ERROR_CHECK(esp_wifi_init(&cfg));
 
@@ -62,7 +63,8 @@ void wifi_initialize_access_point() {
 
   ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_AP));
   ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &wifi_config));
-  // Irgendwann auf den Netzwerkschalter des Panels binden
-  ESP_ERROR_CHECK(esp_wifi_start());
-  ESP_LOGI(TAG, "started");
 }
+
+
+void stop_config_network() { esp_wifi_stop(); }
+void start_config_network() { esp_wifi_start(); }
