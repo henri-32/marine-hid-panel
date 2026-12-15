@@ -1,7 +1,9 @@
 #include "window_handling.h"
 #include "shared_types.h"
 #include <arpa/inet.h>
+#include <ifaddrs.h>
 #include <iostream>
+#include <net/if.h>
 #include <netinet/in.h>
 
 MainWindow::MainWindow(int x, int y, WindowContext *ctx)
@@ -35,9 +37,12 @@ void recieve_discovery_cb(int fd, void *data) {
   if (recieved <= 0) {
     std::cerr << "Failed to recieve discovery msg\n";
     return;
+  } else {
+    std::cout << "Recieved discovery answer from Panel\n";
   }
 
   if (buf & CONFIG_FIRMWARE_IDENTIFICATION_TAG) {
+    std::cout << "Correct Panel identification\n";
     static_cast<WindowContext *>(data)->sockServer->tcp_connect_to_panel(
         &panel_addr);
   } else {
@@ -54,17 +59,39 @@ void discover_callback(Fl_Widget *widget, void *data) {
 
   uint16_t msg = CONFIG_GUI_IDENTIFICATION_TAG;
 
-  sockaddr_in dest{};
-  dest.sin_port = htons(CONFIG_COMM_PORT);
-  dest.sin_family = AF_INET;
-  inet_pton(AF_INET, "255.255.255.255", &dest.sin_addr);
-  int r = sendto(ds_fd, &msg, sizeof(msg), 0,
-                 reinterpret_cast<sockaddr *>(&dest), sizeof(dest));
+  ifaddrs *interfaces = nullptr;
+  if (getifaddrs(&interfaces) == -1) {
+    std::cerr << "getifaddr failed";
+  }
 
-  if (r == -1) {
-    std::cerr << "Failed to send discovery UDP Datagram\n";
-    return;
-  };
+  int r = 0;
+  for (ifaddrs *ifa = interfaces; ifa != nullptr; ifa = ifa->ifa_next) {
+    if (!ifa->ifa_addr || ifa->ifa_addr->sa_family != AF_INET) {
+      continue;
+    }
+
+    if (!(ifa->ifa_flags & IFF_UP) || !(ifa->ifa_flags & IFF_BROADCAST) ||
+        !ifa->ifa_broadaddr) {
+      continue;
+    }
+
+    sockaddr_in dest = *reinterpret_cast<sockaddr_in *>(ifa->ifa_broadaddr);
+    dest.sin_port = htons(CONFIG_COMM_PORT);
+
+    std::cout << "Send UDP Discovery...\n";
+    r = sendto(ds_fd, &msg, sizeof(msg), 0, reinterpret_cast<sockaddr *>(&dest),
+               sizeof(dest));
+    char buf_addr[16];
+    std::cout << "To Interface IP:"
+              << inet_ntop(AF_INET, &dest.sin_addr, buf_addr, sizeof(buf_addr));
+
+    if (r == -1) {
+      std::cerr << "Failed to send discovery UDP Datagram\n";
+      return;
+    } else {
+      std::cout << "\nSuccess\n";
+    }
+  }
 
   Fl::add_fd(ds_fd, FL_READ, recieve_discovery_cb, wdw->ctx_);
 };
