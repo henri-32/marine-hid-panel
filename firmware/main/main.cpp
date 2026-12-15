@@ -17,4 +17,8 @@ extern "C" void app_main() {
   ESP_ERROR_CHECK(ret);
   ESP_LOGI(TAG, "NVS initialized");
   initialize_config_network();
+
+
+  // TESTZWECKE
+  start_config_network();
 };

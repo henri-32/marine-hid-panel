@@ -10,7 +10,7 @@
 #include "sys/poll.h"
 #include <cstdint>
 
-const static char *TAG = "TCP SERVER Task";
+const static char *TAG = "Config Server Task";
 
 /* Dieser Task überwacht die vorgesehene TCP Verbindung, sowie den UDP Port zur
  * Discovery*/
@@ -26,29 +26,34 @@ static void config_server_task(void *args) {
   }
 
   sockaddr_in discovery_addr{};
-  inet_pton(AF_INET, "0.0.0.0", &discovery_addr.sin_addr);
+  discovery_addr.sin_addr.s_addr = htonl(INADDR_ANY);
   discovery_addr.sin_family = AF_INET;
-  discovery_addr.sin_port = htons(10110);
+  discovery_addr.sin_port = htons(CONFIG_COMM_PORT);
 
   sockaddr_in listening_addr{};
   inet_pton(AF_INET, "0.0.0.0", &listening_addr.sin_addr);
   listening_addr.sin_family = AF_INET;
-  listening_addr.sin_port = htons(10110);
+  listening_addr.sin_port = htons(CONFIG_COMM_PORT);
 
   if (bind(discovery_fd, reinterpret_cast<const sockaddr *>(&discovery_addr),
            sizeof(discovery_addr)) != 0) {
     ESP_LOGE(TAG, "Could not bind UDP Socket");
-  };
+  } else {
+    ESP_LOGI(TAG, "UDP Socket bind Success");
+  }
 
   if (bind(listening_fd, reinterpret_cast<const sockaddr *>(&listening_addr),
            sizeof(listening_addr)) != 0) {
-
     ESP_LOGE(TAG, "Could not bind TCP Socket");
+  } else {
+    ESP_LOGI(TAG, "TCP Socket bind Success");
   }
 
   if (listen(listening_fd, 0) != 0) {
     ESP_LOGE(TAG, "Could not listen to Server socket");
-  };
+  } else {
+    ESP_LOGI(TAG, "Listening to TCP Socket");
+  }
 
   sockaddr_in client_udp_addr{};
   socklen_t client_udp_len = sizeof(client_udp_addr);
@@ -59,7 +64,7 @@ static void config_server_task(void *args) {
   pollfd fds[3]{};
 
   fds[0].fd = discovery_fd;
-  fds[0].fd = POLLIN;
+  fds[0].events = POLLIN;
 
   fds[1].fd = listening_fd;
   fds[1].events = POLLIN;
@@ -81,6 +86,8 @@ static void config_server_task(void *args) {
                    &client_udp_len) <= 0) {
         ESP_LOGE(TAG,
                  "Recieving from POLLIN ready UDP Discovery Socket failed");
+      } else {
+        ESP_LOGI(TAG, "Recieved msg on UDP Discovery Socket");
       }
 
       if (buffer & CONFIG_GUI_IDENTIFICATION_TAG) {
@@ -89,7 +96,8 @@ static void config_server_task(void *args) {
         if (sendto(discovery_fd, &msg, sizeof(msg), 0,
                    reinterpret_cast<sockaddr *>(&client_udp_addr),
                    client_udp_len) <= 0) {
-          ESP_LOGE(TAG, "Sharing Identification during Discovery Process failed");
+          ESP_LOGE(TAG,
+                   "Sharing Identification during Discovery Process failed");
         }
       }
 
@@ -109,6 +117,7 @@ static void config_server_task(void *args) {
       // TODO wird in jeder iteration überschrieben
       // Listening muss nach Accept nicht mehr überwacht werden
       fds[1].fd = client_fd;
+      ESP_LOGI(TAG, "Client connected to TCP Server");
     }
 
     // TODO Sollte am besten in Irgendeinen Buffer geschrieben werden, der von
@@ -147,5 +156,8 @@ TaskHandle_t initialize_config_servers() {
   static TaskHandle_t config_server_th = nullptr;
   xTaskCreate(config_server_task, "tcp_server", 4096, nullptr, 5,
               &config_server_th);
+  if (config_server_th != nullptr) {
+    ESP_LOGI(TAG, "registered");
+  }
   return config_server_th;
 }
