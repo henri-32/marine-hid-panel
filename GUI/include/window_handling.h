@@ -7,7 +7,7 @@
 #include <FL/Fl_Window.H>
 
 struct WindowContext {
-  SockServer *sockServer{};
+  SocketServer *sockServer{};
 };
 
 class MainWindow : public Fl_Window {

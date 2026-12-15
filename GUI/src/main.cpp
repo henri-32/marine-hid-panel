@@ -5,7 +5,7 @@
 #include <FL/Fl_Window.H>
 #include <unistd.h>
 
-SockServer sockServer{};
+SocketServer sockServer{};
 WindowContext ctx{
     .sockServer = &sockServer,
 };

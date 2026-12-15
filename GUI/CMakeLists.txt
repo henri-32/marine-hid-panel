@@ -22,4 +22,5 @@ target_link_libraries(marine_HID_GUI PRIVATE
 
 target_include_directories(marine_HID_GUI PRIVATE
 	"${CMAKE_CURRENT_SOURCE_DIR}/include"
+	"../shared_types"
 )

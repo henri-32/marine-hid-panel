@@ -83,16 +83,18 @@ static void config_server_task(void *args) {
                  "Recieving from POLLIN ready UDP Discovery Socket failed");
       }
 
-      // Entspricht der im discover_callback()
       if (buffer & CONFIG_GUI_IDENTIFICATION_TAG) {
-      //Dem client wird der TCP Port auf seine "Discovery Anfrage" mitgeteilt. 
-        uint16_t msg = listening_addr.sin_port;
+        uint16_t msg = CONFIG_FIRMWARE_IDENTIFICATION_TAG;
 
         if (sendto(discovery_fd, &msg, sizeof(msg), 0,
                    reinterpret_cast<sockaddr *>(&client_udp_addr),
                    client_udp_len) <= 0) {
-          ESP_LOGE(TAG, "Sharing TCP Port via UDP failed");
+          ESP_LOGE(TAG, "Sharing Identification during Discovery Process failed");
         }
+      }
+
+      else {
+        ESP_LOGE(TAG, "Wrong Identification recieved during Discovery Process");
       }
     }
 
