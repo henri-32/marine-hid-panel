@@ -1,5 +1,6 @@
 #include "window_handling.h"
 #include "shared_types.h"
+#include "zpp_bits/zpp_bits.h"
 #include <arpa/inet.h>
 #include <ifaddrs.h>
 #include <iostream>
@@ -25,7 +26,7 @@ void MainWindow::init() {
 };
 
 void recieve_discovery_cb(int fd, void *data) {
-  uint16_t buf;
+  uint8_t buf[sizeof(PrivateProtocolMsg)];
 
   sockaddr_in panel_addr{};
   socklen_t panel_len = sizeof(panel_addr);
@@ -41,15 +42,31 @@ void recieve_discovery_cb(int fd, void *data) {
     std::cout << "Recieved discovery answer from Panel\n";
   }
 
-  if (buf & CONFIG_FIRMWARE_IDENTIFICATION_TAG) {
-    std::cout << "Correct Panel identification\n";
-    static_cast<WindowContext *>(data)->sockServer->tcp_connect_to_panel(
-        &panel_addr);
-  } else {
+  PrivateProtocolMsg msg;
+  zpp::bits::in in{buf, zpp::bits::endian::big{}};
+  if (failure(in(msg))) {
+    std::cerr << "Failed to deserialize";
+  };
+
+  if (msg.type != msgType::HANDSHAKE) {
+    return;
+  }
+  auto id = *std::get_if<ID_TAG>(&msg.payload);
+
+  if (id != ID_TAG(CONFIG_FIRMWARE_IDENTIFICATION_TAG)) {
     std::cerr << "Wrong Identification Tag received during Discovery\n";
+    return;
   }
 
-  return;
+  std::cout << "Correct Panel identification\n";
+
+  int r =
+      static_cast<MainWindow *>(data)->ctx_->sockServer->tcp_connect_to_panel(
+          &panel_addr);
+
+  if (r == 0) {
+    static_cast<MainWindow *>(data)->state.tcp_connection = true;
+  }
 };
 
 void discover_callback(Fl_Widget *widget, void *data) {
@@ -57,11 +74,19 @@ void discover_callback(Fl_Widget *widget, void *data) {
   SocketServer *ss = wdw->ctx_->sockServer;
   int ds_fd = ss->discovery_sock();
 
-  uint16_t msg = CONFIG_GUI_IDENTIFICATION_TAG;
+  PrivateProtocolMsg msg{};
+  msg.type = msgType::HANDSHAKE;
+  msg.payload = ID_TAG(CONFIG_GUI_IDENTIFICATION_TAG);
+
+  uint8_t send_buf[sizeof(msg)];
+  zpp::bits::out out{send_buf, zpp::bits::endian::big{}};
+  if (failure(out(msg))) {
+    std::cerr << "Serialization failed\n";
+  };
 
   ifaddrs *interfaces = nullptr;
   if (getifaddrs(&interfaces) == -1) {
-    std::cerr << "getifaddr failed";
+    std::cerr << "getifaddr failed\n";
   }
 
   int r = 0;
@@ -79,8 +104,8 @@ void discover_callback(Fl_Widget *widget, void *data) {
     dest.sin_port = htons(CONFIG_COMM_PORT);
 
     std::cout << "Send UDP Discovery...\n";
-    r = sendto(ds_fd, &msg, sizeof(msg), 0, reinterpret_cast<sockaddr *>(&dest),
-               sizeof(dest));
+    r = sendto(ds_fd, &send_buf, sizeof(send_buf), 0,
+               reinterpret_cast<sockaddr *>(&dest), sizeof(dest));
     char buf_addr[16];
     std::cout << "To Interface IP:"
               << inet_ntop(AF_INET, &dest.sin_addr, buf_addr, sizeof(buf_addr));
@@ -93,7 +118,7 @@ void discover_callback(Fl_Widget *widget, void *data) {
     }
   }
 
-  Fl::add_fd(ds_fd, FL_READ, recieve_discovery_cb, wdw->ctx_);
+  Fl::add_fd(ds_fd, FL_READ, recieve_discovery_cb, wdw);
 };
 
 void MainWindow::init_discover_() {
@@ -101,3 +126,5 @@ void MainWindow::init_discover_() {
   discover_->show();
   discover_->callback(discover_callback, this);
 };
+
+void MainWindow::redraw_connection_status() {};

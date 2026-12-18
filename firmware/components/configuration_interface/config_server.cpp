@@ -1,21 +1,29 @@
 #include "config_server.h" // IWYU pragma: keep
 #include "cc.h"
+#include "cobs-c/cobs.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h" // IWYU pragma: keep
 #include "freertos/task.h"
+#include "protocol.h"
 #include "shared_types.h"
+#include "zpp_bits/zpp_bits.h"
 
 #include "lwip/inet.h" // IWYU pragma: keep
 #include "lwip/sockets.h"
 #include "sys/poll.h"
 #include <cstdint>
+#include <sys/types.h>
 
 const static char *TAG = "Config Server Task";
+static TaskHandle_t config_server_th = nullptr;
 
-/* Dieser Task überwacht die vorgesehene TCP Verbindung, sowie den UDP Port zur
- * Discovery*/
+// Bitmaske für die Task-Notification zum kontrollierten Beenden.
+constexpr uint32_t STOP_CONFIG_NETWORK = 1U << 0;
+
+/* Dieser Task überwacht die vorgesehene TCP Verbindung, sowie den UDP Port
+ * z77ur Discovery*/
 static void config_server_task(void *args) {
-  static uint32_t notification = 0;
+  uint32_t notification = 0;
 
   int discovery_fd = socket(AF_INET, SOCK_DGRAM, 0);
   int listening_fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -80,29 +88,44 @@ static void config_server_task(void *args) {
     // Behandlung des UDP Discovery Sockets
     //========================================================================================
     if (fds[0].revents & POLLIN) {
-      uint16_t buffer = 0;
-      if (recvfrom(discovery_fd, &buffer, sizeof(buffer), 0,
+      uint8_t dgram_buf[sizeof(PrivateProtocolMsg)];
+
+      if (recvfrom(discovery_fd, &dgram_buf, sizeof(dgram_buf), 0,
                    reinterpret_cast<sockaddr *>(&client_udp_addr),
                    &client_udp_len) <= 0) {
         ESP_LOGE(TAG,
                  "Recieving from POLLIN ready UDP Discovery Socket failed");
-      } else {
-        ESP_LOGI(TAG, "Recieved msg on UDP Discovery Socket");
       }
 
-      if (buffer & CONFIG_GUI_IDENTIFICATION_TAG) {
-        uint16_t msg = CONFIG_FIRMWARE_IDENTIFICATION_TAG;
+      ESP_LOGI(TAG, "Recieved msg on UDP Discovery Socket");
 
-        if (sendto(discovery_fd, &msg, sizeof(msg), 0,
-                   reinterpret_cast<sockaddr *>(&client_udp_addr),
-                   client_udp_len) <= 0) {
-          ESP_LOGE(TAG,
-                   "Sharing Identification during Discovery Process failed");
+      PrivateProtocolMsg msg;
+      zpp::bits::in in{dgram_buf, zpp::bits::endian::big{}};
+      if (failure(in(msg))) {
+        ESP_LOGE(TAG, "Serialization failed");
+      }
+
+      if (msg.type == msgType::HANDSHAKE) {
+        auto id = *std::get_if<ID_TAG>(&msg.payload);
+
+        if (id != ID_TAG(CONFIG_GUI_IDENTIFICATION_TAG)) {
+          ESP_LOGW(TAG, "Wrong IDENTIFIER received");
+        } else {
+
+          msg.type = msgType::HANDSHAKE;
+          msg.payload = ID_TAG(CONFIG_FIRMWARE_IDENTIFICATION_TAG);
+          uint8_t serialized[sizeof(msg)];
+          zpp::bits::out out{serialized, zpp::bits::endian::big{}};
+          if (failure(out(msg))) {
+            ESP_LOGE(TAG, "Serialization failed");
+          }
+
+          if (sendto(discovery_fd, &serialized, sizeof(serialized),
+                     0, reinterpret_cast<sockaddr *>(&client_udp_addr),
+                     client_udp_len) <= 0) {
+            ESP_LOGE(TAG, "Failed to send discovery answer");
+          }
         }
-      }
-
-      else {
-        ESP_LOGE(TAG, "Wrong Identification recieved during Discovery Process");
       }
     }
 
@@ -134,30 +157,48 @@ static void config_server_task(void *args) {
     if (xTaskNotifyWait(0, UINT32_MAX, &notification, 0) == pdTRUE) {
       if (notification & STOP_CONFIG_NETWORK) {
 
+        if (discovery_fd >= 0) {
+          close(discovery_fd);
+        }
         if (listening_fd >= 0) {
           close(listening_fd);
         }
         if (client_fd >= 0) {
           close(client_fd);
         }
-
+        ESP_LOGI(TAG, "deleted");
+        config_server_th = nullptr;
         vTaskDelete(nullptr);
       }
     }
-  };
-
-  // Falls die WhileSchleife verlassen wird
-  vTaskDelete(nullptr);
+  }
 }
 
-TaskHandle_t initialize_config_servers() {
-
-  // TODO Task Handle wird außerhalb gerade nicht genutzt
-  static TaskHandle_t config_server_th = nullptr;
-  xTaskCreate(config_server_task, "tcp_server", 4096, nullptr, 5,
-              &config_server_th);
+int initialize_config_servers() {
   if (config_server_th != nullptr) {
-    ESP_LOGI(TAG, "registered");
+    return 0;
   }
-  return config_server_th;
+
+  const BaseType_t task_created =
+      xTaskCreate(config_server_task, "tcp_server", 4096, nullptr, 5,
+                  &config_server_th);
+
+  if (task_created != pdPASS) {
+    config_server_th = nullptr;
+    ESP_LOGE(TAG, "Could not create config server task");
+    return 1;
+  }
+
+  ESP_LOGI(TAG, "registered");
+  return 0;
+}
+
+void stop_config_servers() {
+  if (config_server_th == nullptr) {
+    return;
+  }
+
+  if (xTaskNotify(config_server_th, STOP_CONFIG_NETWORK, eSetBits) != pdPASS) {
+    ESP_LOGE(TAG, "Could not notify config server task");
+  }
 }

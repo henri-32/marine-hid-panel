@@ -16,8 +16,14 @@ public:
 
   void init();
   void init_discover_();
+  void redraw_connection_status();
 
   WindowContext *ctx_;
+
+  struct State {
+    bool tcp_connection = false;
+
+  } state;
 
 private:
   Fl_Menu_Bar *menu_bar_;

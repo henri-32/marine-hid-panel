@@ -1,4 +1,5 @@
-idf_component_register(SRCS "init.cpp" "config_server.cpp"
+idf_component_register(SRCS "init.cpp" "config_server.cpp" "../../../third_party/cobs-c/cobs.c"
+
 	REQUIRES 
 		esp_event
 		esp_wifi
@@ -7,5 +8,6 @@ idf_component_register(SRCS "init.cpp" "config_server.cpp"
 
 	INCLUDE_DIRS 
 		"." 
-		"../../../shared_types"
+		"../../../shared"
+		"../../../third_party"
 )

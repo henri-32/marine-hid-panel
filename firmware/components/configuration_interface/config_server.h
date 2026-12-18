@@ -1,8 +1,4 @@
-#pragma once 
-#include "freertos/FreeRTOS.h" // IWYU pragma: keep
-#include "freertos/task.h"
+#pragma once
 
-// Bitmasken für die TaskNotifications
-constexpr uint32_t STOP_CONFIG_NETWORK = 1U << 0;
-
-TaskHandle_t initialize_config_servers();
+int initialize_config_servers();
+void stop_config_servers();

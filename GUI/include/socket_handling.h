@@ -1,5 +1,5 @@
 #pragma once
-#include "shared_types.h"
+#include "protocol.h"
 #include <netinet/in.h>
 #include <sys/socket.h>
 

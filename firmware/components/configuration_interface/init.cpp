@@ -1,13 +1,9 @@
 #include "init.h"
+#include "config_server.h"
 #include "esp_netif.h"
 #include "esp_wifi.h"
-#include "freertos/FreeRTOS.h" // IWYU pragma: keep
-#include "freertos/task.h"
-#include "config_server.h"
 #include <cstdint>
 #include <string.h>
-
-static TaskHandle_t config_servers_th = nullptr;
 
 static void wifi_event_handler(void *args, esp_event_base_t event_base,
                                int32_t event_id, void *event_data) {
@@ -17,17 +13,12 @@ static void wifi_event_handler(void *args, esp_event_base_t event_base,
    * bestehen*/
   switch (event_id) {
   case WIFI_EVENT_AP_START:
-    if (config_servers_th == nullptr) {
-      config_servers_th = initialize_config_servers();
-    }
+    initialize_config_servers();
     break;
 
   case WIFI_EVENT_AP_STOP:
-    if (config_servers_th != nullptr) {
-      xTaskNotify(config_servers_th, STOP_CONFIG_NETWORK, eSetBits);
-      vTaskDelete(config_servers_th);
-    }
-    config_servers_th = nullptr;
+    stop_config_servers();
+    break;
   }
 }
 
@@ -64,7 +55,6 @@ void initialize_config_network() {
   ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_AP));
   ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &wifi_config));
 }
-
 
 void stop_config_network() { esp_wifi_stop(); }
 void start_config_network() { esp_wifi_start(); }
