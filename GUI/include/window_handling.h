@@ -1,5 +1,6 @@
 #pragma once
 #include "socket_handling.h"
+#include "callbacks.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>

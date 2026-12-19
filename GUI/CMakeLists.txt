@@ -14,6 +14,7 @@ add_executable(marine_HID_GUI
 	src/main.cpp
 	src/window_handling.cpp
 	src/socket_handling.cpp
+	src/callbacks.cpp
 )
 
 target_link_libraries(marine_HID_GUI PRIVATE
