@@ -27,7 +27,7 @@ void process_protocol_msg(void *msg, size_t len) {
              "Recieved Protocol Message did not end with expected delimiter\n");
   };
 
-  uint8_t buf[COBS_DECODE_DST_BUF_LEN_MAX(sizeof(PrivateProtocolMsg))];
+  uint8_t buf[COBS_DECODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg))];
 
   cobs_decode_result r = cobs_decode(&buf, sizeof(buf), msg, len - 1);
   if (r.status != COBS_DECODE_OK || r.out_len != sizeof(buf)) {
@@ -35,7 +35,7 @@ void process_protocol_msg(void *msg, size_t len) {
     return;
   }
 
-  PrivateProtocolMsg message;
+  protocol::Msg message;
   std::memcpy(&message, buf, sizeof(message));
 
   dispatcher::send(message);
@@ -109,7 +109,7 @@ static void config_server_task(void *args) {
     // Behandlung des UDP Discovery Sockets
     //========================================================================================
     if (fds[0].revents & POLLIN) {
-      uint8_t dgram_buf[sizeof(PrivateProtocolMsg)];
+      uint8_t dgram_buf[sizeof(protocol::Msg)];
 
       if (recvfrom(discovery_fd, &dgram_buf, sizeof(dgram_buf), 0,
                    reinterpret_cast<sockaddr *>(&client_udp_addr),
@@ -120,21 +120,22 @@ static void config_server_task(void *args) {
 
       ESP_LOGI(TAG, "Recieved msg on UDP Discovery Socket");
 
-      PrivateProtocolMsg msg;
+      protocol::Msg msg;
       zpp::bits::in in{dgram_buf, zpp::bits::endian::big{}};
       if (failure(in(msg))) {
         ESP_LOGE(TAG, "Serialization failed");
       }
 
-      if (msg.type == msgType::HANDSHAKE) {
+      if (msg.type == protocol::msgType::HANDSHAKE) {
         auto id = *std::get_if<ID_TAG>(&msg.payload);
 
         if (id != ID_TAG(CONFIG_GUI_IDENTIFICATION_TAG)) {
           ESP_LOGW(TAG, "Wrong IDENTIFIER received");
         } else {
 
-          msg.type = msgType::HANDSHAKE;
+          msg.type = protocol::msgType::HANDSHAKE;
           msg.payload = ID_TAG(CONFIG_FIRMWARE_IDENTIFICATION_TAG);
+
           uint8_t serialized[sizeof(msg)];
           zpp::bits::out out{serialized, zpp::bits::endian::big{}};
           if (failure(out(msg))) {
@@ -180,11 +181,11 @@ static void config_server_task(void *args) {
     //========================================================================================
     if (fds[2].revents & POLLIN) {
 
-      uint8_t buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(PrivateProtocolMsg) *
+      uint8_t buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg) *
                                               MAXIMUM_ALLOWED_MSG_SEND)];
 
       static uint8_t
-          msg_buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(PrivateProtocolMsg)) + 1];
+          msg_buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg)) + 1];
 
       static uint8_t rest_len;
 

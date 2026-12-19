@@ -1,5 +1,5 @@
 #pragma once
-#include "socket_handling.h"
+#include "comm_server.h"
 #include "callbacks.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
@@ -8,7 +8,7 @@
 #include <FL/Fl_Window.H>
 
 struct WindowContext {
-  SocketServer *sockServer{};
+  CommServer *commServer{};
 };
 
 class MainWindow : public Fl_Window {
@@ -24,8 +24,9 @@ public:
 
   struct State {
     bool tcp_connection = false;
+    bool config_request_pending = false;
 
-  } state;
+  } state_;
 
 private:
   Fl_Menu_Bar *menu_bar_;

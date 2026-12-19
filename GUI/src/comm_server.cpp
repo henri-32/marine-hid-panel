@@ -1,10 +1,10 @@
-#include "socket_handling.h"
+#include "comm_server.h"
 #include <arpa/inet.h>
 #include <cstring>
 #include <iostream>
 #include <netinet/in.h>
 
-int SocketServer::discovery_sock() {
+int CommServer::discovery_sock() {
 
   sockaddr_in addr{};
   addr.sin_port = htons(CONFIG_COMM_PORT);
@@ -15,16 +15,17 @@ int SocketServer::discovery_sock() {
   return discovery_send;
 };
 
-int SocketServer::tcp_connect_to_panel(sockaddr_in *panel_addr) {
+int CommServer::tcp_connect_to_panel(sockaddr_in *panel_addr) {
 
   int fd = socket(AF_INET, SOCK_STREAM, 0);
 
   std::cout << "TCP Connection to panel...\n";
-  int r =
-      connect(fd, reinterpret_cast<sockaddr *>(panel_addr), sizeof(*panel_addr));
+  int r = connect(fd, reinterpret_cast<sockaddr *>(panel_addr),
+                  sizeof(*panel_addr));
 
   if (r != 0) {
-    std::cerr << "Failed to connect to TCP Server\n" << std::strerror(errno) << '\n';
+    std::cerr << "Failed to connect to TCP Server\n"
+              << std::strerror(errno) << '\n';
     return 1;
   } else {
     std::cout << "Successfully connected\n";
@@ -34,9 +35,12 @@ int SocketServer::tcp_connect_to_panel(sockaddr_in *panel_addr) {
   }
 };
 
-int SocketServer::panel_comm(PrivateProtocolMsg msg) {
+int CommServer::send(protocol::Msg msg) {
 
-  send(panel_comm_fd_, &msg, sizeof(msg), 0);
+  if (::send(panel_comm_fd_, &msg, sizeof(msg), 0) <= 0) {
+    std::cerr << "Failed to send msg to panel";
+    return 1;
+  }
 
   return 0;
 };

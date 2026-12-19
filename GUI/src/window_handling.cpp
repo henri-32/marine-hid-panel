@@ -23,14 +23,21 @@ void MainWindow::init() {
   menu_bar_ = new Fl_Menu_Bar(0, 0, this->w(), 15);
   menu_bar_->show();
   init_connect_to_panel_button();
+  init_sync_config_button();
 };
-
 
 void MainWindow::init_connect_to_panel_button() {
   connect_to_panel_button_ =
       new Fl_Button(20, 20, 140, 30, "Connect to Panel\n");
   connect_to_panel_button_->show();
   connect_to_panel_button_->callback(connect_to_panel_cb, this);
+};
+
+void MainWindow::init_sync_config_button() {
+  sync_config_button_ =
+      new Fl_Button(20, 80, 140, 30, "Synchronize Configuration with Panel");
+  sync_config_button_->show();
+  sync_config_button_->callback(synchronize_config_cb, this);
 };
 
 void MainWindow::redraw_connection_status() {};

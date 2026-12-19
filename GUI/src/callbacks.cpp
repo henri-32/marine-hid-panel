@@ -8,7 +8,7 @@
 
 void connection_rcv_cb(int fd, void *data) {
   auto wdw = static_cast<MainWindow *>(data);
-  uint8_t buf[sizeof(PrivateProtocolMsg)];
+  uint8_t buf[sizeof(protocol::Msg)];
 
   sockaddr_in panel_addr{};
   socklen_t panel_len = sizeof(panel_addr);
@@ -24,13 +24,13 @@ void connection_rcv_cb(int fd, void *data) {
     std::cout << "Recieved discovery answer from Panel\n";
   }
 
-  PrivateProtocolMsg msg;
+  protocol::Msg msg;
   zpp::bits::in in{buf, zpp::bits::endian::big{}};
   if (failure(in(msg))) {
     std::cerr << "Failed to deserialize";
   };
 
-  if (msg.type != msgType::HANDSHAKE) {
+  if (msg.type != protocol::msgType::HANDSHAKE) {
     return;
   }
   auto id = *std::get_if<ID_TAG>(&msg.payload);
@@ -42,20 +42,20 @@ void connection_rcv_cb(int fd, void *data) {
 
   std::cout << "Correct Panel identification\n";
 
-  int r = wdw->ctx_->sockServer->tcp_connect_to_panel(&panel_addr);
+  int r = wdw->ctx_->commServer->tcp_connect_to_panel(&panel_addr);
 
   if (r == 0) {
-    wdw->state.tcp_connection = true;
+    wdw->state_.tcp_connection = true;
   }
 };
 
 void connect_to_panel_cb(Fl_Widget *widget, void *data) {
   MainWindow *wdw = static_cast<MainWindow *>(data);
-  SocketServer *ss = wdw->ctx_->sockServer;
+  CommServer *ss = wdw->ctx_->commServer;
   int ds_fd = ss->discovery_sock();
 
-  PrivateProtocolMsg msg{};
-  msg.type = msgType::HANDSHAKE;
+  protocol::Msg msg{};
+  msg.type = protocol::msgType::HANDSHAKE;
   msg.payload = ID_TAG(CONFIG_GUI_IDENTIFICATION_TAG);
 
   uint8_t send_buf[sizeof(msg)];
@@ -101,3 +101,12 @@ void connect_to_panel_cb(Fl_Widget *widget, void *data) {
   Fl::add_fd(ds_fd, FL_READ, connection_rcv_cb, wdw);
 };
 
+void synchronize_config_cb(Fl_Widget *Widget, void *data) {
+  auto wdw = static_cast<MainWindow *>(data);
+  protocol::Msg msg{};
+  msg.type = protocol::msgType::REQUEST_CURRENT_CONFIG;
+  msg.id = ID_TAG(CONFIG_GUI_IDENTIFICATION_TAG);
+  msg.payload = true;
+  wdw->ctx_->commServer->send(msg);
+  wdw->state_.config_request_pending = true;
+};

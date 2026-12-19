@@ -1,8 +1,8 @@
-uint8_t buf [sizeof(PrivateProtocolMsg)*5];
+uint8_t buf [sizeof(protocol::Msg)*5];
 
-uint8_t msg_buf[sizeof(PrivateProtocolMsg)];
+uint8_t msg_buf[sizeof(protocol::Msg)];
 
-uint8_t rest [sizeof(PrivateProtocolMsg)];
+uint8_t rest [sizeof(protocol::Msg)];
 uint8_t rest_len = 0;
 
 

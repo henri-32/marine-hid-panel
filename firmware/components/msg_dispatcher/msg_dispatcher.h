@@ -5,7 +5,7 @@
 namespace dispatcher {
 
 void init();
-void send(const PrivateProtocolMsg &msg);
+void send(const protocol::Msg &msg);
 
 
 
