@@ -25,7 +25,7 @@ static void wifi_event_handler(void *args, esp_event_base_t event_base,
 static void ip_event_handler(void *args, esp_event_base_t event_base,
                              int32_t event_id, void *event_data) {}
 
-void initialize_config_network() {
+void init_config_network() {
   // Initialisieren der nötigen WLAN Infrastruktur
   // TODO Diese Error Checks könnten im Fehlerfall das Programm stoppen eigene
   // Fehlerbehandlung noch nötig

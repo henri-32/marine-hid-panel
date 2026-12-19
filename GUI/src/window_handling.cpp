@@ -22,10 +22,11 @@ void MainWindow::init() {
   Fl::visible_focus(0);
   menu_bar_ = new Fl_Menu_Bar(0, 0, this->w(), 15);
   menu_bar_->show();
-  init_discover_();
+  init_connect_to_panel_button();
 };
 
-void recieve_discovery_cb(int fd, void *data) {
+void connection_rcv_cb(int fd, void *data) {
+  auto wdw = static_cast<MainWindow *>(data);
   uint8_t buf[sizeof(PrivateProtocolMsg)];
 
   sockaddr_in panel_addr{};
@@ -60,16 +61,14 @@ void recieve_discovery_cb(int fd, void *data) {
 
   std::cout << "Correct Panel identification\n";
 
-  int r =
-      static_cast<MainWindow *>(data)->ctx_->sockServer->tcp_connect_to_panel(
-          &panel_addr);
+  int r = wdw->ctx_->sockServer->tcp_connect_to_panel(&panel_addr);
 
   if (r == 0) {
-    static_cast<MainWindow *>(data)->state.tcp_connection = true;
+    wdw->state.tcp_connection = true;
   }
 };
 
-void discover_callback(Fl_Widget *widget, void *data) {
+void connect_to_panel_cb(Fl_Widget *widget, void *data) {
   MainWindow *wdw = static_cast<MainWindow *>(data);
   SocketServer *ss = wdw->ctx_->sockServer;
   int ds_fd = ss->discovery_sock();
@@ -118,13 +117,14 @@ void discover_callback(Fl_Widget *widget, void *data) {
     }
   }
 
-  Fl::add_fd(ds_fd, FL_READ, recieve_discovery_cb, wdw);
+  Fl::add_fd(ds_fd, FL_READ, connection_rcv_cb, wdw);
 };
 
-void MainWindow::init_discover_() {
-  discover_ = new Fl_Button(20, 20, 140, 30, "Discover Panel\n");
-  discover_->show();
-  discover_->callback(discover_callback, this);
+void MainWindow::init_connect_to_panel_button() {
+  connect_to_panel_button_ =
+      new Fl_Button(20, 20, 140, 30, "Connect to Panel\n");
+  connect_to_panel_button_->show();
+  connect_to_panel_button_->callback(connect_to_panel_cb, this);
 };
 
 void MainWindow::redraw_connection_status() {};

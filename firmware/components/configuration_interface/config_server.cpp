@@ -1,9 +1,9 @@
 #include "config_server.h" // IWYU pragma: keep
-#include "cc.h"
 #include "cobs-c/cobs.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h" // IWYU pragma: keep
 #include "freertos/task.h"
+#include "msg_dispatcher.h"
 #include "protocol.h"
 #include "shared_types.h"
 #include "zpp_bits/zpp_bits.h"
@@ -12,6 +12,7 @@
 #include "lwip/sockets.h"
 #include "sys/poll.h"
 #include <cstdint>
+#include <cstring>
 #include <sys/types.h>
 
 const static char *TAG = "Config Server Task";
@@ -19,6 +20,26 @@ static TaskHandle_t config_server_th = nullptr;
 
 // Bitmaske für die Task-Notification zum kontrollierten Beenden.
 constexpr uint32_t STOP_CONFIG_NETWORK = 1U << 0;
+
+void process_protocol_msg(void *msg, size_t len) {
+  if (static_cast<uint8_t *>(msg)[len - 1] != 0x00) {
+    ESP_LOGE(TAG,
+             "Recieved Protocol Message did not end with expected delimiter\n");
+  };
+
+  uint8_t buf[COBS_DECODE_DST_BUF_LEN_MAX(sizeof(PrivateProtocolMsg))];
+
+  cobs_decode_result r = cobs_decode(&buf, sizeof(buf), msg, len - 1);
+  if (r.status != COBS_DECODE_OK || r.out_len != sizeof(buf)) {
+    ESP_LOGE(TAG, "Cobs decode failed");
+    return;
+  }
+
+  PrivateProtocolMsg message;
+  std::memcpy(&message, buf, sizeof(message));
+
+  dispatcher::send(message);
+}
 
 /* Dieser Task überwacht die vorgesehene TCP Verbindung, sowie den UDP Port
  * z77ur Discovery*/
@@ -120,8 +141,8 @@ static void config_server_task(void *args) {
             ESP_LOGE(TAG, "Serialization failed");
           }
 
-          if (sendto(discovery_fd, &serialized, sizeof(serialized),
-                     0, reinterpret_cast<sockaddr *>(&client_udp_addr),
+          if (sendto(discovery_fd, &serialized, sizeof(serialized), 0,
+                     reinterpret_cast<sockaddr *>(&client_udp_addr),
                      client_udp_len) <= 0) {
             ESP_LOGE(TAG, "Failed to send discovery answer");
           }
@@ -134,13 +155,21 @@ static void config_server_task(void *args) {
     //========================================================================================
     if (fds[1].revents & POLLIN) {
 
-      client_fd =
-          accept(listening_fd, reinterpret_cast<sockaddr *>(&client_addr),
-                 &client_len);
-      // TODO wird in jeder iteration überschrieben
-      // Listening muss nach Accept nicht mehr überwacht werden
-      fds[1].fd = client_fd;
-      ESP_LOGI(TAG, "Client connected to TCP Server");
+      // Nur wenn kein Client verbunden ist, ist ein accept möglich
+      if (fds[2].fd == -1) {
+        client_fd =
+            accept(listening_fd, reinterpret_cast<sockaddr *>(&client_addr),
+                   &client_len);
+        fds[2].fd = client_fd;
+
+        if (client_fd >= 0) {
+          // Listening Socket aus dem poll nehmen
+          fds[1].fd = -1;
+          ESP_LOGI(TAG, "Client connected to TCP Server");
+        } else {
+          ESP_LOGE(TAG, "TCP accept client failed");
+        }
+      }
     }
 
     // TODO Sollte am besten in Irgendeinen Buffer geschrieben werden, der von
@@ -150,6 +179,35 @@ static void config_server_task(void *args) {
     // Behandlung des TCP Client sockets
     //========================================================================================
     if (fds[2].revents & POLLIN) {
+
+      uint8_t buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(PrivateProtocolMsg) *
+                                              MAXIMUM_ALLOWED_MSG_SEND)];
+
+      static uint8_t
+          msg_buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(PrivateProtocolMsg)) + 1];
+
+      static uint8_t rest_len;
+
+      int recv_len = recv(fds[2].fd, &buf, sizeof(buf), 0);
+
+      for (int i = 0; i < recv_len; ++i) {
+        uint8_t msg_len = 0;
+        msg_buf[i + rest_len] = buf[i];
+        msg_len++;
+
+        if (buf[i] == 0x00) {
+          process_protocol_msg(msg_buf, msg_len);
+        }
+      }
+    }
+
+    // Verbindungsabbruch
+    if (fds[2].revents & (POLLERR | POLLHUP)) {
+      // Ermöglicht erneute Annahme von Clients (Neuverbindung)
+      close(fds[2].fd);
+      client_fd = -1;
+      fds[2].fd = -1;
+      fds[1].fd = listening_fd;
     }
 
     // Erhält die config_server_task STOP_CONFIG_NETWORK task notification
@@ -179,9 +237,8 @@ int initialize_config_servers() {
     return 0;
   }
 
-  const BaseType_t task_created =
-      xTaskCreate(config_server_task, "tcp_server", 4096, nullptr, 5,
-                  &config_server_th);
+  const BaseType_t task_created = xTaskCreate(
+      config_server_task, "tcp_server", 4096, nullptr, 5, &config_server_th);
 
   if (task_created != pdPASS) {
     config_server_th = nullptr;

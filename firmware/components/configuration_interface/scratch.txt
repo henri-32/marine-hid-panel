@@ -1,0 +1,27 @@
+uint8_t buf [sizeof(PrivateProtocolMsg)*5];
+
+uint8_t msg_buf[sizeof(PrivateProtocolMsg)];
+
+uint8_t rest [sizeof(PrivateProtocolMsg)];
+uint8_t rest_len = 0;
+
+
+
+
+int received = recv(fds[2].fd, &buf, sizeof(buf),0);
+
+for (int i = 0; i < rest_len; ++i){
+	msg_buf[i] = rest[i];
+}
+
+for (int i = rest_len; i < (received + rest_len); ++i){
+	if (buf[i] != 0x00){
+		msg_buf[i] = buf[i];
+	}
+
+	rest_len = received - i;
+
+	for (int ii = 0; ii < rest_len; ++ii){
+		rest[ii] = buf[i+ii];
+	}
+}

@@ -3,7 +3,7 @@
 
 
 // Initialisierung der Netzwerkfunktionalität
-void initialize_config_network();
+void init_config_network();
 
 /* Wrapper, welche die Netzwerkfunktionalität der Firmware steuern. An diese
  * sind verschwiedene Netzwerktasks geknüpft, sodass diese Wrapper die

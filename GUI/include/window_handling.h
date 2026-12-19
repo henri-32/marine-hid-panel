@@ -15,7 +15,8 @@ public:
   MainWindow(int x, int y, WindowContext *ctx);
 
   void init();
-  void init_discover_();
+  void init_connect_to_panel_button();
+  void init_sync_config_button();
   void redraw_connection_status();
 
   WindowContext *ctx_;
@@ -27,5 +28,6 @@ public:
 
 private:
   Fl_Menu_Bar *menu_bar_;
-  Fl_Button *discover_;
+  Fl_Button *connect_to_panel_button_;
+  Fl_Button *sync_config_button_;
 };

@@ -5,6 +5,7 @@ idf_component_register(SRCS "init.cpp" "config_server.cpp" "../../../third_party
 		esp_wifi
 		nvs_flash 
 		lwip
+		msg_dispatcher
 
 	INCLUDE_DIRS 
 		"." 

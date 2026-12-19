@@ -1,4 +1,5 @@
 #include "components/configuration_interface/init.h"
+#include "msg_dispatcher.h"
 #include "nvs_flash.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
@@ -16,7 +17,8 @@ extern "C" void app_main() {
 
   ESP_ERROR_CHECK(ret);
   ESP_LOGI(TAG, "NVS initialized");
-  initialize_config_network();
+  init_config_network();
+  dispatcher::init();
 
 
   // TESTZWECKE
