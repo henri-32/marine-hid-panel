@@ -12,7 +12,6 @@
 #include "lwip/sockets.h"
 #include "sys/poll.h"
 #include <cstdint>
-#include <cstring>
 #include <sys/types.h>
 
 const static char *TAG = "Config Server Task";
@@ -22,21 +21,32 @@ static TaskHandle_t config_server_th = nullptr;
 constexpr uint32_t STOP_CONFIG_NETWORK = 1U << 0;
 
 void process_protocol_msg(void *msg, size_t len) {
+  if (len == 0) {
+    ESP_LOGE(TAG, "Received empty protocol message");
+    return;
+  }
+
   if (static_cast<uint8_t *>(msg)[len - 1] != 0x00) {
     ESP_LOGE(TAG,
              "Recieved Protocol Message did not end with expected delimiter\n");
+    return;
   };
 
-  uint8_t buf[COBS_DECODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg))];
+  uint8_t buf[sizeof(protocol::Msg)];
 
-  cobs_decode_result r = cobs_decode(&buf, sizeof(buf), msg, len - 1);
+  cobs_decode_result r = cobs_decode(buf, sizeof(buf), msg, len - 1);
   if (r.status != COBS_DECODE_OK || r.out_len != sizeof(buf)) {
     ESP_LOGE(TAG, "Cobs decode failed");
     return;
   }
 
-  protocol::Msg message;
-  std::memcpy(&message, buf, sizeof(message));
+  protocol::Msg message{};
+  zpp::bits::in in{buf, zpp::bits::endian::big{}};
+
+  if (failure(in(message))) {
+    ESP_LOGE(TAG, "Deserialization failed");
+    return;
+  }
 
   dispatcher::send(message);
 }
@@ -187,17 +197,21 @@ static void config_server_task(void *args) {
       static uint8_t
           msg_buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg)) + 1];
 
-      static uint8_t rest_len;
+      static size_t msg_len = 0;
 
       int recv_len = recv(fds[2].fd, &buf, sizeof(buf), 0);
 
       for (int i = 0; i < recv_len; ++i) {
-        uint8_t msg_len = 0;
-        msg_buf[i + rest_len] = buf[i];
-        msg_len++;
+        if (msg_len >= sizeof(msg_buf)) {
+          ESP_LOGE(TAG, "Received protocol message is too large");
+          msg_len = 0;
+        }
+
+        msg_buf[msg_len++] = buf[i];
 
         if (buf[i] == 0x00) {
           process_protocol_msg(msg_buf, msg_len);
+          msg_len = 0;
         }
       }
     }

@@ -1,4 +1,6 @@
 #include "comm_server.h"
+#include "cobs-c/cobs.h"
+#include "zpp_bits/zpp_bits.h"
 #include <arpa/inet.h>
 #include <cstring>
 #include <iostream>
@@ -36,8 +38,26 @@ int CommServer::tcp_connect_to_panel(sockaddr_in *panel_addr) {
 };
 
 int CommServer::send(protocol::Msg msg) {
+  uint8_t buf[sizeof(protocol::Msg)]{};
 
-  if (::send(panel_comm_fd_, &msg, sizeof(msg), 0) <= 0) {
+  zpp::bits::out out{buf, zpp::bits::endian::big{}};
+  if (failure(out(msg))) {
+    std::cerr << "Failed to serialize";
+    return 1;
+  }
+
+  uint8_t encode_buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(buf)) + 1];
+
+  auto r = cobs_encode(encode_buf, sizeof(encode_buf), buf, sizeof(buf));
+
+  if (r.status != COBS_ENCODE_OK || r.out_len <= 0) {
+    std::cerr << "Failed to Cobs encode";
+    return 1;
+  }
+
+  encode_buf[r.out_len] = 0x00;
+
+  if (::send(panel_comm_fd_, encode_buf, r.out_len + 1, 0) <= 0) {
     std::cerr << "Failed to send msg to panel";
     return 1;
   }

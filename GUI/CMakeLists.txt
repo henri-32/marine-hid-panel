@@ -15,6 +15,7 @@ add_executable(marine_HID_GUI
 	src/window_handling.cpp
 	src/comm_server.cpp
 	src/callbacks.cpp
+	../third_party/cobs-c/cobs.c
 )
 
 target_link_libraries(marine_HID_GUI PRIVATE
