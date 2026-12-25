@@ -4,4 +4,5 @@ idf_component_register(
 	PRIV_REQUIRES 
 		configuration_interface
 		msg_dispatcher
+		configuration_service
 )

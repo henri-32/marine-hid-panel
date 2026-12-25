@@ -28,7 +28,7 @@ void process_protocol_msg(void *msg, size_t len) {
 
   if (static_cast<uint8_t *>(msg)[len - 1] != 0x00) {
     ESP_LOGE(TAG,
-             "Recieved Protocol Message did not end with expected delimiter\n");
+             "received Protocol Message did not end with expected delimiter\n");
     return;
   };
 
@@ -48,11 +48,11 @@ void process_protocol_msg(void *msg, size_t len) {
     return;
   }
 
-  dispatcher::send(message);
+  dispatcher::dispatch(message);
 }
 
 /* Dieser Task überwacht die vorgesehene TCP Verbindung, sowie den UDP Port
- * z77ur Discovery*/
+ * zur Discovery*/
 static void config_server_task(void *args) {
   uint32_t notification = 0;
 
@@ -128,7 +128,7 @@ static void config_server_task(void *args) {
                  "Recieving from POLLIN ready UDP Discovery Socket failed");
       }
 
-      ESP_LOGI(TAG, "Recieved msg on UDP Discovery Socket");
+      ESP_LOGI(TAG, "Received msg on UDP Discovery Socket");
 
       protocol::Msg msg;
       zpp::bits::in in{dgram_buf, zpp::bits::endian::big{}};
@@ -172,6 +172,7 @@ static void config_server_task(void *args) {
             accept(listening_fd, reinterpret_cast<sockaddr *>(&client_addr),
                    &client_len);
         fds[2].fd = client_fd;
+        dispatcher::register_gui_fd(client_fd);
 
         if (client_fd >= 0) {
           // Listening Socket aus dem poll nehmen
@@ -183,9 +184,6 @@ static void config_server_task(void *args) {
       }
     }
 
-    // TODO Sollte am besten in Irgendeinen Buffer geschrieben werden, der von
-    // anderen Tasks erreichbar ist.
-    // Client Socket
     //========================================================================================
     // Behandlung des TCP Client sockets
     //========================================================================================

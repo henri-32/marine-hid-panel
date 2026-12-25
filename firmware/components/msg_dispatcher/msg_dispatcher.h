@@ -5,7 +5,8 @@
 namespace dispatcher {
 
 void init();
-void send(const protocol::Msg &msg);
+void dispatch(const protocol::Msg &msg);
+void register_gui_fd(int fd);
 
 
 
