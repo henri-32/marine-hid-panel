@@ -6,13 +6,13 @@
 #include "lwip/sockets.h"
 #include "protocol.h"
 #include "zpp_bits/zpp_bits.h"
-#include <string>
 
 namespace dispatcher {
 
 int gui_fd = -1;
 
 static QueueHandle_t gui_queue;
+
 const char *TAG = "MESSAGE DISPATCHER";
 
 void init() { gui_queue = xQueueCreate(10, sizeof(protocol::Msg)); }
@@ -37,18 +37,27 @@ void dispatch(const protocol::Msg &msg) {
   if (r != pdPASS) {
     ESP_LOGE(TAG, "Failed to send PPMsg to dispatcher");
   }
-  Configuration_t cfg{};
+  protocol::Msg msg_out{};
   switch (msg.type) {
+  case protocol::msgType::REQUEST_STORED_CONFIG:
+    msg_out.type = protocol::msgType::SHARE_STORED_CONFIG;
+    msg_out.id = ID_TAG(CONFIG_FIRMWARE_IDENTIFICATION_TAG);
+    msg_out.payload.emplace<Configuration_t>(configuration_service::get_config());
+    send(msg);
+    break;
+
   case protocol::msgType::REQUEST_CURRENT_CONFIG:
-    cfg = configuration_service::get_config();
     break;
 
   case protocol::msgType::HANDSHAKE:
     break;
+
+  case protocol::msgType::SHARE_STORED_CONFIG:
+    break;
   }
 
   // TESTZWECKE
-  const char *log = protocol::msgType_to_string(msg.type);
+  const char *log = protocol::msgType_to_char(msg.type);
   ESP_LOGE(TAG, "%s", log);
 }
 

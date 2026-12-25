@@ -1,3 +1,87 @@
 #include "configuration_service.h"
+#include "esp_log.h"
+#include "nvs.h"
+#include "nvs_flash.h"
+#include <string>
 
-const Configuration_t ConfigurationService::get_config() { return cfg_; };
+constexpr const char *CONFIGURATION_STORAGE = "cfg_str";
+constexpr const char *CONFIG_KEY = "cfg";
+
+void ConfigurationService::init() {
+  nvs_handle_t handle;
+  esp_err_t err;
+
+  err = nvs_open(CONFIGURATION_STORAGE, NVS_READWRITE, &handle);
+  if (err != ESP_OK) {
+    ESP_LOGE(TAG, "Failed to open NVS");
+    ESP_LOGE(TAG, "with error %s", esp_err_to_name(err));
+    return;
+  }
+
+  Configuration_t cfg;
+  size_t cfg_size = sizeof(cfg);
+  err = nvs_get_blob(handle, "cfg", &cfg, &cfg_size);
+
+  if (err != ESP_OK) {
+    ESP_LOGE(TAG, "Failed to read from NVS");
+    ESP_LOGE(TAG, "with error %s", esp_err_to_name(err));
+    hot_cfg_ = default_config;
+    ESP_LOGW(TAG, "Config set to default value");
+
+    return;
+  }
+
+  hot_cfg_ = cfg;
+}
+
+int ConfigurationService::save_config() {
+  nvs_handle_t handle;
+  esp_err_t err;
+
+  err = nvs_open(CONFIGURATION_STORAGE, NVS_READWRITE, &handle);
+  if (err != ESP_OK) {
+    ESP_LOGE(TAG, "Error (%s) opening NVS handle", esp_err_to_name(err));
+    ESP_LOGE(TAG, "with error %s", esp_err_to_name(err));
+    return 1;
+  }
+
+  err = nvs_set_blob(handle, CONFIG_KEY, &hot_cfg_, sizeof(hot_cfg_));
+  if (err != ESP_OK) {
+    ESP_LOGE(TAG, "Failed write data to NVS");
+    ESP_LOGE(TAG, "with error %s", esp_err_to_name(err));
+    nvs_close(handle);
+    return 1;
+  }
+
+  err = nvs_commit(handle);
+  if (err != ESP_OK) {
+    ESP_LOGE(TAG, "Failed to commit data to NVS");
+    ESP_LOGE(TAG, "with error %s", esp_err_to_name(err));
+  }
+
+  nvs_close(handle);
+
+  return 0;
+}
+
+const Configuration_t ConfigurationService::get_stored_config() {
+  nvs_handle_t handle;
+  esp_err_t err;
+
+  err = nvs_open(CONFIGURATION_STORAGE, NVS_READONLY, &handle);
+  if (err != ESP_OK) {
+    ESP_LOGE(TAG, "Failed to open NVS");
+    ESP_LOGE(TAG, "with error %s", esp_err_to_name(err));
+  }
+
+  Configuration_t cfg;
+  size_t cfg_size = sizeof(cfg);
+  err = nvs_get_blob(handle, CONFIG_KEY, &cfg, &cfg_size);
+
+  if (err != ESP_OK) {
+    ESP_LOGE(TAG, "Failed to read from NVS ");
+    ESP_LOGE(TAG, "with error %s", esp_err_to_name(err));
+  }
+  stored_cfg_ = cfg;
+  return stored_cfg_;
+}

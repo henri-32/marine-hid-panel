@@ -11,6 +11,7 @@
 #include "lwip/inet.h" // IWYU pragma: keep
 #include "lwip/sockets.h"
 #include "sys/poll.h"
+#include <cerrno>
 #include <cstdint>
 #include <sys/types.h>
 
@@ -35,7 +36,7 @@ void process_protocol_msg(void *msg, size_t len) {
   uint8_t buf[sizeof(protocol::Msg)];
 
   cobs_decode_result r = cobs_decode(buf, sizeof(buf), msg, len - 1);
-  if (r.status != COBS_DECODE_OK || r.out_len != sizeof(buf)) {
+  if (r.status != COBS_DECODE_OK) {
     ESP_LOGE(TAG, "Cobs decode failed");
     return;
   }
@@ -113,7 +114,38 @@ static void config_server_task(void *args) {
 
   while (true) {
 
-    poll(fds, 3, 1000);
+    int ret = poll(fds, 3, 1000);
+
+#ifdef DEBUG_LOG
+    {
+      {
+        {
+          for (int i = 0; i < 3; i++) {
+            if (fds[i].revents & POLLIN) {
+              ESP_LOGW(TAG, "fd %d POLLIN", i);
+            }
+
+            if (fds[i].revents & POLLOUT) {
+              ESP_LOGW(TAG, "fd %d POLLOUT", i);
+            }
+
+            if (fds[i].revents & POLLERR) {
+              ESP_LOGW(TAG, "fd %d POLLERR", i);
+            }
+
+            if (fds[i].revents & POLLHUP) {
+              ESP_LOGW(TAG, "fd %d POLLHUP", i);
+            }
+
+            if (fds[i].revents & POLLNVAL) {
+              ESP_LOGW(TAG, "fd %d POLLNVAL", i);
+            }
+          }
+        }
+      }
+    }
+
+#endif
 
     //========================================================================================
     // Behandlung des UDP Discovery Sockets
@@ -199,6 +231,11 @@ static void config_server_task(void *args) {
 
       int recv_len = recv(fds[2].fd, &buf, sizeof(buf), 0);
 
+      if (recv_len == 0 || (recv_len < 0 && errno != EAGAIN &&
+                            errno != EWOULDBLOCK && errno != EINTR)) {
+        fds[2].fd = -1;
+      }
+
       for (int i = 0; i < recv_len; ++i) {
         if (msg_len >= sizeof(msg_buf)) {
           ESP_LOGE(TAG, "Received protocol message is too large");
@@ -220,11 +257,14 @@ static void config_server_task(void *args) {
       close(fds[2].fd);
       client_fd = -1;
       fds[2].fd = -1;
+
+      // Wurde bei accept vom Client auf -1 gesetzt um weitere Verbindungen zu
+      // verhindern
       fds[1].fd = listening_fd;
     }
 
     // Erhält die config_server_task STOP_CONFIG_NETWORK task notification
-    // werden die Ressourcen bereinigt der Task gelöscht
+    // werden die Ressourcen bereinigt und der Task gelöscht
     if (xTaskNotifyWait(0, UINT32_MAX, &notification, 0) == pdTRUE) {
       if (notification & STOP_CONFIG_NETWORK) {
 

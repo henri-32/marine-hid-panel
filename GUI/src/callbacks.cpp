@@ -1,4 +1,5 @@
 #include "callbacks.h"
+#include "cobs-c/cobs.h"
 #include "window_handling.h"
 #include "zpp_bits/zpp_bits.h"
 #include <arpa/inet.h>
@@ -6,28 +7,77 @@
 #include <iostream>
 #include <net/if.h>
 
-void connection_rcv_cb(int fd, void *data) {
+void process_message(uint8_t *msg_buf, size_t size) {
+
+  uint8_t decode_buf[COBS_DECODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg))];
+
+  cobs_decode_result r =
+      cobs_decode(&decode_buf, sizeof(decode_buf), msg_buf, size - 1);
+
+  if (r.status != COBS_DECODE_OK || r.out_len != sizeof(decode_buf)) {
+    std::cerr << "Failed to Cobs decode\n";
+  }
+
+  protocol::Msg message{};
+
+  zpp::bits::in in{decode_buf, zpp::bits::endian::big{}};
+
+  if (failure(in(message))) {
+    std::cerr << "Failed to deserialize\n";
+  };
+
+  std::cout << protocol::msgType_to_char(message.type) << '\n';
+  
+}
+
+void incoming_msg_cb(int fd, void *data) {
+  uint8_t buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg) *
+                                          MAXIMUM_ALLOWED_MSG_SEND)];
+
+  static uint8_t
+      msg_buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg) + 1)];
+
+  static size_t msg_len = 0;
+
+  int received_len = recv(fd, &buf, sizeof(buf), 0);
+
+  for (int i = 0; i < received_len; ++i) {
+    if (msg_len >= sizeof(msg_buf)) {
+      std::cerr << "Received protocol message is too large";
+      msg_len = 0;
+    }
+
+    msg_buf[msg_len++] = buf[i];
+
+    if (buf[i] == 0x00) {
+      process_message(msg_buf, sizeof(msg_buf));
+      msg_len = 0;
+    }
+  }
+};
+
+void discovery_rcv_cb(int fd, void *data) {
   auto wdw = static_cast<MainWindow *>(data);
   uint8_t buf[sizeof(protocol::Msg)];
 
   sockaddr_in panel_addr{};
   socklen_t panel_len = sizeof(panel_addr);
 
-  int recieved =
+  int received =
       recvfrom(fd, &buf, sizeof(buf), 0,
                reinterpret_cast<sockaddr *>(&panel_addr), &panel_len);
 
-  if (recieved <= 0) {
-    std::cerr << "Failed to recieve discovery msg\n";
+  if (received <= 0) {
+    std::cerr << "Failed to receive discovery message\n";
     return;
   } else {
-    std::cout << "Recieved discovery answer from Panel\n";
+    std::cout << "Received discovery answer from Panel\n";
   }
 
   protocol::Msg msg;
   zpp::bits::in in{buf, zpp::bits::endian::big{}};
   if (failure(in(msg))) {
-    std::cerr << "Failed to deserialize";
+    std::cerr << "Failed to deserialize\n";
   };
 
   if (msg.type != protocol::msgType::HANDSHAKE) {
@@ -43,6 +93,8 @@ void connection_rcv_cb(int fd, void *data) {
   std::cout << "Correct Panel identification\n";
 
   int r = wdw->ctx_->commServer->tcp_connect_to_panel(&panel_addr);
+  Fl::add_fd(wdw->ctx_->commServer->panel_comm_fd_, FL_READ, incoming_msg_cb,
+             &wdw);
 
   if (r == 0) {
     wdw->state_.tcp_connection = true;
@@ -98,13 +150,13 @@ void connect_to_panel_cb(Fl_Widget *widget, void *data) {
     }
   }
 
-  Fl::add_fd(ds_fd, FL_READ, connection_rcv_cb, wdw);
+  Fl::add_fd(ds_fd, FL_READ, discovery_rcv_cb, wdw);
 };
 
 void synchronize_config_cb(Fl_Widget *Widget, void *data) {
   auto wdw = static_cast<MainWindow *>(data);
   protocol::Msg msg{};
-  msg.type = protocol::msgType::REQUEST_CURRENT_CONFIG;
+  msg.type = protocol::msgType::REQUEST_STORED_CONFIG;
   msg.id = ID_TAG(CONFIG_GUI_IDENTIFICATION_TAG);
   msg.payload = true;
   wdw->ctx_->commServer->send(msg);

@@ -8,11 +8,19 @@ namespace protocol {
 enum class msgType : uint8_t {
   HANDSHAKE,
   REQUEST_CURRENT_CONFIG,
+  REQUEST_STORED_CONFIG,
+
+  SHARE_STORED_CONFIG,
 };
 
-const constexpr char *msgType_to_string(msgType type) {
-  switch (type) {
+struct Msg {
+  msgType type{};
+  ID_TAG id;
+  std::variant<ID_TAG, Configuration_t, bool> payload;
+};
 
+const constexpr char *msgType_to_char(msgType type) {
+  switch (type) {
   case protocol::msgType::HANDSHAKE:
     return "HANDSHAKE";
     break;
@@ -27,10 +35,23 @@ const constexpr char *msgType_to_string(msgType type) {
   }
 }
 
+const constexpr char *payload_to_char(bool payload) {
+  if (payload == true) {
+    return "true";
+  } else {
+    return "false";
+  };
+}
 
-struct Msg {
-  msgType type{};
-  ID_TAG id;
-  std::variant<ID_TAG, CONFIG_MSG, bool> payload;
-};
+const constexpr char *payload_to_string(ID_TAG tag) {
+  if (tag == ID_TAG{CONFIG_GUI_IDENTIFICATION_TAG}) {
+    return "CONFIG_GUI_IDENTIFICATION_TAG";
+  } else if (tag == ID_TAG{CONFIG_FIRMWARE_IDENTIFICATION_TAG}) {
+    return "CONFIG_FIRMWARE_IDENTIFICATION_TAG";
+  }
+  return "Unknown ID TAG";
+}
+
+
+
 } // namespace protocol

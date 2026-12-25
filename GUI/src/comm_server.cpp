@@ -48,10 +48,10 @@ int CommServer::send(protocol::Msg msg) {
 
   uint8_t encode_buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(buf)) + 1];
 
-  auto r = cobs_encode(encode_buf, sizeof(encode_buf), buf, sizeof(buf));
+  auto r = cobs_encode(encode_buf, sizeof(encode_buf), buf, out.position());
 
   if (r.status != COBS_ENCODE_OK || r.out_len <= 0) {
-    std::cerr << "Failed to Cobs encode";
+    std::cerr << "Failed to Cobs encode\n";
     return 1;
   }
 

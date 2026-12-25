@@ -12,3 +12,7 @@ idf_component_register(SRCS "init.cpp" "config_server.cpp" "../../../third_party
 		"../../../shared"
 		"../../../third_party"
 )
+
+if(DEBUG_LOG)
+	target_compile_definitions(${COMPONENT_LIB} PRIVATE DEBUG_LOG)
+endif()
