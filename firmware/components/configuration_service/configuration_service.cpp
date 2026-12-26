@@ -72,6 +72,8 @@ const Configuration_t ConfigurationService::get_stored_config() {
   if (err != ESP_OK) {
     ESP_LOGE(TAG, "Failed to open NVS");
     ESP_LOGE(TAG, "with error %s", esp_err_to_name(err));
+    ESP_LOGW(TAG, "Returned default config");
+    return default_config;
   }
 
   Configuration_t cfg;
@@ -81,6 +83,8 @@ const Configuration_t ConfigurationService::get_stored_config() {
   if (err != ESP_OK) {
     ESP_LOGE(TAG, "Failed to read from NVS ");
     ESP_LOGE(TAG, "with error %s", esp_err_to_name(err));
+    ESP_LOGW(TAG, "Returned default config");
+    return default_config;
   }
   stored_cfg_ = cfg;
   return stored_cfg_;

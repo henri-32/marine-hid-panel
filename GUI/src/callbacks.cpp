@@ -8,31 +8,32 @@
 #include <net/if.h>
 
 void process_message(uint8_t *msg_buf, size_t size) {
-
   uint8_t decode_buf[COBS_DECODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg))];
 
   cobs_decode_result r =
-      cobs_decode(&decode_buf, sizeof(decode_buf), msg_buf, size - 1);
+      cobs_decode(decode_buf, sizeof(decode_buf), msg_buf, size - 1);
 
-  if (r.status != COBS_DECODE_OK || r.out_len != sizeof(decode_buf)) {
+  if (r.status != COBS_DECODE_OK ) {
     std::cerr << "Failed to Cobs decode\n";
+    return;
   }
 
-  protocol::Msg message{};
+  std::span<const uint8_t> data(decode_buf, r.out_len);
 
-  zpp::bits::in in{decode_buf, zpp::bits::endian::big{}};
+  protocol::Msg msg;
 
-  if (failure(in(message))) {
+  zpp::bits::in in{data, zpp::bits::endian::big{}};
+
+  if (failure(in(msg))) {
     std::cerr << "Failed to deserialize\n";
+    return;
   };
 
-  std::cout << protocol::msgType_to_char(message.type) << '\n';
-  
+  std::cout << "Received msg of type" << protocol::msgType_to_char(msg.type) << '\n';
 }
 
 void incoming_msg_cb(int fd, void *data) {
-  uint8_t buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg) *
-                                          MAXIMUM_ALLOWED_MSG_SEND)];
+  uint8_t buf[sizeof(protocol::Msg) * 2];
 
   static uint8_t
       msg_buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg) + 1)];
@@ -50,7 +51,7 @@ void incoming_msg_cb(int fd, void *data) {
     msg_buf[msg_len++] = buf[i];
 
     if (buf[i] == 0x00) {
-      process_message(msg_buf, sizeof(msg_buf));
+      process_message(msg_buf, msg_len);
       msg_len = 0;
     }
   }
@@ -58,7 +59,7 @@ void incoming_msg_cb(int fd, void *data) {
 
 void discovery_rcv_cb(int fd, void *data) {
   auto wdw = static_cast<MainWindow *>(data);
-  uint8_t buf[sizeof(protocol::Msg)];
+  uint8_t buf[sizeof(protocol::Msg)*2];
 
   sockaddr_in panel_addr{};
   socklen_t panel_len = sizeof(panel_addr);
@@ -68,6 +69,7 @@ void discovery_rcv_cb(int fd, void *data) {
                reinterpret_cast<sockaddr *>(&panel_addr), &panel_len);
 
   if (received <= 0) {
+    // TODO Fehlerbehandlung verbindungsabbruch
     std::cerr << "Failed to receive discovery message\n";
     return;
   } else {

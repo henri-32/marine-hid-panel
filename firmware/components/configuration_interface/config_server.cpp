@@ -234,6 +234,8 @@ static void config_server_task(void *args) {
       if (recv_len == 0 || (recv_len < 0 && errno != EAGAIN &&
                             errno != EWOULDBLOCK && errno != EINTR)) {
         fds[2].fd = -1;
+        fds[1].fd = listening_fd;
+        ESP_LOGW(TAG, "Client disconnected -> TCP Connection Reset");
       }
 
       for (int i = 0; i < recv_len; ++i) {

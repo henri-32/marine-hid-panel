@@ -29,6 +29,14 @@ const constexpr char *msgType_to_char(msgType type) {
     return "REQUEST_CURRENT_CONFIG";
     break;
 
+  case msgType::REQUEST_STORED_CONFIG:
+    return "REQUEST_STORED_CONFIG";
+    break;
+
+  case msgType::SHARE_STORED_CONFIG:
+    return "SHARE_STORED_CONFIG";
+    break;
+
   default:
     return "Unknown msgType";
     break;
@@ -51,7 +59,5 @@ const constexpr char *payload_to_string(ID_TAG tag) {
   }
   return "Unknown ID TAG";
 }
-
-
 
 } // namespace protocol
