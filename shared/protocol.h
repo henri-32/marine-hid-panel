@@ -262,7 +262,7 @@ static inline recv_result_t recv_msg_from_ready_to_read_fd(
 
   std::cout << GREEN
             << "PROTOCOL_LOG(from recv_msg_from_ready_to_read_fd): "
-               "Received msg_t of Type"
+               "Received message of Type "
             << msgType_to_char(return_msg.type) << COLOR_RESET << '\n';
 
   return {.status = recv_status::OK, .errno_ = 0, .msg = return_msg};

@@ -1,20 +1,21 @@
 #include "callbacks.h"
 #include "cobs-c/cobs.h"
+#include "gui_logging.h"
 #include "window_handling.h"
 #include "zpp_bits/zpp_bits.h"
 #include <arpa/inet.h>
 #include <ifaddrs.h>
-#include <iostream>
 #include <net/if.h>
+#include <string>
 
-void process_message(uint8_t *msg_buf, size_t size) {
+/*void process_message(uint8_t *msg_buf, size_t size) {
   uint8_t decode_buf[COBS_DECODE_DST_BUF_LEN_MAX(sizeof(protocol::msg_t))];
 
   cobs_decode_result r =
       cobs_decode(decode_buf, sizeof(decode_buf), msg_buf, size - 1);
 
   if (r.status != COBS_DECODE_OK) {
-    std::cerr << "Failed to Cobs decode\n";
+    GUI_LOGE("COBS decoding failed while processing a message");
     return;
   }
 
@@ -25,47 +26,25 @@ void process_message(uint8_t *msg_buf, size_t size) {
   zpp::bits::in in{data, zpp::bits::endian::big{}};
 
   if (failure(in(msg))) {
-    std::cerr << "Failed to deserialize\n";
+    GUI_LOGE("Message deserialization failed");
     return;
   };
 
-  std::cout << "Received msg of type" << protocol::msgType_to_char(msg.type)
-            << '\n';
-}
+  GUI_LOGI(std::string("Received message of type ") +
+           protocol::msgType_to_char(msg.type));
+}*/
 
 void tcp_fd_ready_to_read_cb(int fd, void *data) {
-  /*
-    uint8_t buf[sizeof(protocol::msg_t) * 2];
-
-    static uint8_t
-        msg_buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(protocol::msg_t) + 1)];
-
-    static size_t msg_len = 0;
-
-    int received_len = recv(fd, &buf, sizeof(buf), 0);
-
-    for (int i = 0; i < received_len; ++i) {
-      if (msg_len >= sizeof(msg_buf)) {
-        std::cerr << "Received protocol message is too large";
-        msg_len = 0;
-      }
-
-      msg_buf[msg_len++] = buf[i];
-
-      if (buf[i] == 0x00) {
-        process_message(msg_buf, msg_len);
-        msg_len = 0;
-      }
-    }
-  */
-
-protocol::recv_result_t result =
+  protocol::recv_result_t result =
       protocol::recv_msg_from_ready_to_read_fd(fd, ::recv);
 
-  if (!result.msg) {
-    std::cout << "Failed to receive a message in incoming_msg_cb\n";
+  if (result.status != protocol::recv_status::OK || !result.msg) {
+    GUI_LOGE(std::string("Failed to receive a message in ") + __func__);
   }
-  std::cout << protocol::msgType_to_char(result.msg.value().type) << '\n';
+
+  // HIER MUSS DIE EIGENTLICHE MESSAGE VERARBEITUNG HIN
+  //  GUI_LOGI(std::string("Received message of type ") +
+  //          protocol::msgType_to_char(result.msg.value().type));
 };
 
 void discovery_rcv_cb(int fd, void *data) {
@@ -81,16 +60,16 @@ void discovery_rcv_cb(int fd, void *data) {
 
   if (received <= 0) {
     // TODO Fehlerbehandlung verbindungsabbruch
-    std::cerr << "Failed to receive discovery message\n";
+    GUI_LOGE("Failed to receive UDP discovery message");
     return;
   } else {
-    std::cout << "Received discovery answer from Panel\n";
+    GUI_LOGI("Received UDP discovery answer from panel");
   }
 
   protocol::msg_t msg;
   zpp::bits::in in{buf, zpp::bits::endian::big{}};
   if (failure(in(msg))) {
-    std::cerr << "Failed to deserialize\n";
+    GUI_LOGE("Discovery message deserialization failed");
   };
 
   if (msg.type != protocol::msgType::HANDSHAKE) {
@@ -99,15 +78,15 @@ void discovery_rcv_cb(int fd, void *data) {
   auto id = *std::get_if<protocol::ID_t>(&msg.payload);
 
   if (id != protocol::ID_t(protocol::CONFIG_FIRMWARE_IDENTIFICATION_TAG)) {
-    std::cerr << "Wrong Identification Tag received during Discovery\n";
+    GUI_LOGW("Discovery response contains an unexpected identification tag");
     return;
   }
 
-  std::cout << "Correct Panel identification\n";
+  GUI_LOGI("Panel identification verified");
 
   int r = wdw->ctx_->commServer->tcp_connect_to_panel(&panel_addr);
-  Fl::add_fd(wdw->ctx_->commServer->panel_comm_fd_, FL_READ, tcp_fd_ready_to_read_cb,
-             &wdw);
+  Fl::add_fd(wdw->ctx_->commServer->panel_comm_fd_, FL_READ,
+             tcp_fd_ready_to_read_cb, &wdw);
 
   if (r == 0) {
     wdw->state_.tcp_connection = true;
@@ -126,12 +105,12 @@ void connect_to_panel_cb(Fl_Widget *widget, void *data) {
   uint8_t send_buf[sizeof(msg)];
   zpp::bits::out out{send_buf, zpp::bits::endian::big{}};
   if (failure(out(msg))) {
-    std::cerr << "Serialization failed\n";
+    GUI_LOGE("Failed to serialize UDP discovery message");
   };
 
   ifaddrs *interfaces = nullptr;
   if (getifaddrs(&interfaces) == -1) {
-    std::cerr << "getifaddr failed\n";
+    GUI_LOGE("Failed to enumerate network interfaces");
   }
 
   int r = 0;
@@ -148,18 +127,19 @@ void connect_to_panel_cb(Fl_Widget *widget, void *data) {
     sockaddr_in dest = *reinterpret_cast<sockaddr_in *>(ifa->ifa_broadaddr);
     dest.sin_port = htons(protocol::CONFIG_COMM_PORT);
 
-    std::cout << "Send UDP Discovery...\n";
     r = sendto(ds_fd, &send_buf, sizeof(send_buf), 0,
                reinterpret_cast<sockaddr *>(&dest), sizeof(dest));
     char buf_addr[16];
-    std::cout << "To Interface IP:"
-              << inet_ntop(AF_INET, &dest.sin_addr, buf_addr, sizeof(buf_addr));
+    const char *address =
+        inet_ntop(AF_INET, &dest.sin_addr, buf_addr, sizeof(buf_addr));
+    GUI_LOGI(std::string("Sending UDP discovery to interface IP ") +
+             (address != nullptr ? address : "<unknown>"));
 
     if (r == -1) {
-      std::cerr << "Failed to send discovery UDP Datagram\n";
+      GUI_LOGE("Failed to send UDP discovery datagram");
       return;
     } else {
-      std::cout << "\nSuccess\n";
+      GUI_LOGI("UDP discovery datagram sent successfully");
     }
   }
 

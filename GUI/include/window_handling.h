@@ -1,11 +1,12 @@
 #pragma once
-#include "comm_server.h"
 #include "callbacks.h"
+#include "comm_server.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Menu_Bar.H>
 #include <FL/Fl_Window.H>
+#include <unistd.h>
 
 struct WindowContext {
   CommServer *commServer{};
@@ -14,6 +15,7 @@ struct WindowContext {
 class MainWindow : public Fl_Window {
 public:
   MainWindow(int x, int y, WindowContext *ctx);
+  ~MainWindow() { close(ctx_->commServer->panel_comm_fd_); }
 
   void init();
   void init_connect_to_panel_button();
