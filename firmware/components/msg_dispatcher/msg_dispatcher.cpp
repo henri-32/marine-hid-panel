@@ -30,8 +30,8 @@ void dispatch(const protocol::Msg &msg) {
   switch (msg.type) {
   case protocol::msgType::REQUEST_STORED_CONFIG:
     msg_out.type = protocol::msgType::SHARE_STORED_CONFIG;
-    msg_out.id = ID_TAG(CONFIG_FIRMWARE_IDENTIFICATION_TAG);
-    msg_out.payload.emplace<Configuration_t>(
+    msg_out.id = protocol::ID_TAG(protocol::CONFIG_FIRMWARE_IDENTIFICATION_TAG);
+    msg_out.payload.emplace<protocol::configuration_t>(
         configuration_service::get_config());
 
     protocol::send_msg_out(msg_out, gui_fd, ::send);

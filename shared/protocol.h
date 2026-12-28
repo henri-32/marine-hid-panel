@@ -1,7 +1,21 @@
+/* Diese Headerdatei bietet ein Nachrichtenprotokoll für die Kommunikation
+ * zwischen GUI Anwendung und Firmware.
+ *
+ * Zusätzlich werden Sende und Empfangs APIs zur Verfügung gestellt.
+ * Damit für dieses Protokoll keine Library auf beiden Plattformen gebaut werden
+ * muss, werden die jeweiligen send und recv Implementierungen der Plattformen
+ * als Funktionspointer übergeben.
+ *
+ * Außerdem müssen aktuell beide Programme (GUI und Firmware) cobs-c/cobs.c als
+ * SRC mitbauen, damit dieser Header nutzbar ist.
+ * Da dies bisher mit der getrennten Implementierung von
+ * Deserialisierung/Codierung auf beiden Plattformen sowieso nötig war,
+ * ist es für mich noch akzeptabel sollte aber im besten Fall noch anders gelöst
+ * werden.
+ */
 #pragma once
 #include "../third_party/cobs-c/cobs.h"
 #include "../third_party/zpp_bits/zpp_bits.h"
-#include "shared_types.h"
 #include <cstdint>
 #include <iostream>
 #include <span>
@@ -9,6 +23,14 @@
 #include <variant>
 
 namespace protocol {
+struct ID_TAG {
+  uint16_t value;
+  bool operator==(const ID_TAG &) const = default;
+};
+
+struct configuration_t {
+  std::array<char, 26> test = std::to_array("Test Configuration Struct");
+};
 
 enum class msgType : uint8_t {
   HANDSHAKE,
@@ -21,7 +43,7 @@ enum class msgType : uint8_t {
 struct Msg {
   msgType type{};
   ID_TAG id;
-  std::variant<ID_TAG, Configuration_t, bool> payload;
+  std::variant<ID_TAG, configuration_t, bool> payload;
 };
 
 /* ================================================================
@@ -42,6 +64,11 @@ constexpr const size_t DECODE_BUF_SIZE =
 
 // Nachrichtengrenze des Cobs Protokolls
 constexpr const uint8_t COBS_DELIMITER = 0x00;
+
+constexpr uint16_t CONFIG_GUI_IDENTIFICATION_TAG = 0x0F0F;
+constexpr uint16_t CONFIG_FIRMWARE_IDENTIFICATION_TAG = 0xF0F0;
+constexpr uint16_t CONFIG_COMM_PORT = static_cast<uint16_t>(10110);
+constexpr uint8_t MAXIMUM_ALLOWED_MSG_SEND = 5;
 
 // ANSI Escape Sequenzen fürs Logging
 constexpr const char *RED = "\033[31m";

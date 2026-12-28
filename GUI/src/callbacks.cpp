@@ -96,9 +96,9 @@ void discovery_rcv_cb(int fd, void *data) {
   if (msg.type != protocol::msgType::HANDSHAKE) {
     return;
   }
-  auto id = *std::get_if<ID_TAG>(&msg.payload);
+  auto id = *std::get_if<protocol::ID_TAG>(&msg.payload);
 
-  if (id != ID_TAG(CONFIG_FIRMWARE_IDENTIFICATION_TAG)) {
+  if (id != protocol::ID_TAG(protocol::CONFIG_FIRMWARE_IDENTIFICATION_TAG)) {
     std::cerr << "Wrong Identification Tag received during Discovery\n";
     return;
   }
@@ -121,7 +121,7 @@ void connect_to_panel_cb(Fl_Widget *widget, void *data) {
 
   protocol::Msg msg{};
   msg.type = protocol::msgType::HANDSHAKE;
-  msg.payload = ID_TAG(CONFIG_GUI_IDENTIFICATION_TAG);
+  msg.payload = protocol::ID_TAG(protocol::CONFIG_GUI_IDENTIFICATION_TAG);
 
   uint8_t send_buf[sizeof(msg)];
   zpp::bits::out out{send_buf, zpp::bits::endian::big{}};
@@ -146,7 +146,7 @@ void connect_to_panel_cb(Fl_Widget *widget, void *data) {
     }
 
     sockaddr_in dest = *reinterpret_cast<sockaddr_in *>(ifa->ifa_broadaddr);
-    dest.sin_port = htons(CONFIG_COMM_PORT);
+    dest.sin_port = htons(protocol::CONFIG_COMM_PORT);
 
     std::cout << "Send UDP Discovery...\n";
     r = sendto(ds_fd, &send_buf, sizeof(send_buf), 0,
@@ -170,7 +170,7 @@ void synchronize_config_cb(Fl_Widget *Widget, void *data) {
   auto wdw = static_cast<MainWindow *>(data);
   protocol::Msg msg{};
   msg.type = protocol::msgType::REQUEST_STORED_CONFIG;
-  msg.id = ID_TAG(CONFIG_GUI_IDENTIFICATION_TAG);
+  msg.id = protocol::ID_TAG(protocol::CONFIG_GUI_IDENTIFICATION_TAG);
   msg.payload = true;
   wdw->ctx_->commServer->send(msg);
   wdw->state_.config_request_pending = true;

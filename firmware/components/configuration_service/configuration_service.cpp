@@ -18,7 +18,7 @@ void ConfigurationService::init() {
     return;
   }
 
-  Configuration_t cfg;
+  protocol::configuration_t cfg;
   size_t cfg_size = sizeof(cfg);
   err = nvs_get_blob(handle, "cfg", &cfg, &cfg_size);
 
@@ -64,7 +64,7 @@ int ConfigurationService::save_config() {
   return 0;
 }
 
-const Configuration_t ConfigurationService::get_stored_config() {
+const protocol::configuration_t ConfigurationService::get_stored_config() {
   nvs_handle_t handle;
   esp_err_t err;
 
@@ -76,7 +76,7 @@ const Configuration_t ConfigurationService::get_stored_config() {
     return default_config;
   }
 
-  Configuration_t cfg;
+  protocol::configuration_t cfg;
   size_t cfg_size = sizeof(cfg);
   err = nvs_get_blob(handle, CONFIG_KEY, &cfg, &cfg_size);
 

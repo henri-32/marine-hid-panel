@@ -5,7 +5,6 @@
 #include "freertos/task.h"
 #include "msg_dispatcher.h"
 #include "protocol.h"
-#include "shared_types.h"
 #include "zpp_bits/zpp_bits.h"
 
 #include "lwip/inet.h" // IWYU pragma: keep
@@ -69,12 +68,12 @@ static void config_server_task(void *args) {
   sockaddr_in discovery_addr{};
   discovery_addr.sin_addr.s_addr = htonl(INADDR_ANY);
   discovery_addr.sin_family = AF_INET;
-  discovery_addr.sin_port = htons(CONFIG_COMM_PORT);
+  discovery_addr.sin_port = htons(protocol::CONFIG_COMM_PORT);
 
   sockaddr_in listening_addr{};
   inet_pton(AF_INET, "0.0.0.0", &listening_addr.sin_addr);
   listening_addr.sin_family = AF_INET;
-  listening_addr.sin_port = htons(CONFIG_COMM_PORT);
+  listening_addr.sin_port = htons(protocol::CONFIG_COMM_PORT);
 
   if (bind(discovery_fd, reinterpret_cast<const sockaddr *>(&discovery_addr),
            sizeof(discovery_addr)) != 0) {
@@ -187,17 +186,18 @@ static void config_server_task(void *args) {
         ESP_LOGE(TAG, "Serialization failed");
       }
 
-      // Prüfung des Nachrichtentyps und des ID_TAGS
+      // Prüfung des Nachrichtentyps und des protocol::ID_TAGS
       if (msg.type == protocol::msgType::HANDSHAKE) {
-        auto id = *std::get_if<ID_TAG>(&msg.payload);
+        auto id = *std::get_if<protocol::ID_TAG>(&msg.payload);
 
-        if (id != ID_TAG(CONFIG_GUI_IDENTIFICATION_TAG)) {
+        if (id != protocol::ID_TAG(protocol::CONFIG_GUI_IDENTIFICATION_TAG)) {
           ESP_LOGW(TAG, "Wrong IDENTIFIER received");
         }
 
         // Überschreiben der Nachrichtenwerten mit den eigenen Handshakewerten
         msg.type = protocol::msgType::HANDSHAKE;
-        msg.payload = ID_TAG(CONFIG_FIRMWARE_IDENTIFICATION_TAG);
+        msg.payload =
+            protocol::ID_TAG(protocol::CONFIG_FIRMWARE_IDENTIFICATION_TAG);
 
         // Buffer für die Serialisierung
         uint8_t serialize_buf[sizeof(msg)];
@@ -310,16 +310,16 @@ int initialize_config_servers() {
     }
 
     ESP_LOGI(TAG, "registered");
-    return 0;
+  }
+  return 0;
+}
+
+void stop_config_servers() {
+  if (config_server_th == nullptr) {
+    return;
   }
 
-  void stop_config_servers() {
-    if (config_server_th == nullptr) {
-      return;
-    }
-
-    if (xTaskNotify(config_server_th, STOP_CONFIG_NETWORK, eSetBits) !=
-        pdPASS) {
-      ESP_LOGE(TAG, "Could not notify config server task");
-    }
+  if (xTaskNotify(config_server_th, STOP_CONFIG_NETWORK, eSetBits) != pdPASS) {
+    ESP_LOGE(TAG, "Could not notify config server task");
   }
+}

@@ -9,7 +9,7 @@
 int CommServer::discovery_sock() {
 
   sockaddr_in addr{};
-  addr.sin_port = htons(CONFIG_COMM_PORT);
+  addr.sin_port = htons(protocol::CONFIG_COMM_PORT);
   int discovery_send = socket(AF_INET, SOCK_DGRAM, 0);
   int option = 1;
   setsockopt(discovery_send, SOL_SOCKET, SO_BROADCAST, &option, sizeof(1));

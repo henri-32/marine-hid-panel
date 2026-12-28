@@ -1,5 +1,4 @@
 #include "window_handling.h"
-#include "shared_types.h"
 #include "zpp_bits/zpp_bits.h"
 #include <arpa/inet.h>
 #include <ifaddrs.h>
