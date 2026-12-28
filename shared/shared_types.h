@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <cstdint>
 #include <string>
 
@@ -8,7 +9,7 @@ struct ID_TAG {
 };
 
 struct Configuration_t {
-  std::string test= "TEST CONFIG MSG INHALT";
+  std::array<char, 26> test = std::to_array("Test Configuration Struct");
 };
 
 constexpr uint16_t CONFIG_GUI_IDENTIFICATION_TAG = 0x0F0F;

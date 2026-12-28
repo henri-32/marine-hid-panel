@@ -13,6 +13,7 @@
 #include "sys/poll.h"
 #include <cerrno>
 #include <cstdint>
+#include <optional>
 #include <sys/types.h>
 
 const static char *TAG = "Config Server Task";
@@ -114,7 +115,7 @@ static void config_server_task(void *args) {
 
   while (true) {
 
-    int ret = poll(fds, 3, 1000);
+    poll(fds, 3, 1000);
 
 #ifdef DEBUG_LOG
     {
@@ -220,37 +221,50 @@ static void config_server_task(void *args) {
     // Behandlung des TCP Client sockets
     //========================================================================================
     if (fds[2].revents & POLLIN) {
+      /*
+            uint8_t buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg) *
+                                                    MAXIMUM_ALLOWED_MSG_SEND)];
 
-      uint8_t buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg) *
-                                              MAXIMUM_ALLOWED_MSG_SEND)];
+            static uint8_t
+                msg_buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg)) + 1];
 
-      static uint8_t
-          msg_buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg)) + 1];
+            static size_t msg_len = 0;
 
-      static size_t msg_len = 0;
+            int recv_len = recv(fds[2].fd, &buf, sizeof(buf), 0);
 
-      int recv_len = recv(fds[2].fd, &buf, sizeof(buf), 0);
+            if (recv_len == 0 || (recv_len < 0 && errno != EAGAIN &&
+                                  errno != EWOULDBLOCK && errno != EINTR)) {
+              fds[2].fd = -1;
+              fds[1].fd = listening_fd;
+              ESP_LOGW(TAG, "Client disconnected -> TCP Connection Reset");
+            }
 
-      if (recv_len == 0 || (recv_len < 0 && errno != EAGAIN &&
-                            errno != EWOULDBLOCK && errno != EINTR)) {
+            for (int i = 0; i < recv_len; ++i) {
+              if (msg_len >= sizeof(msg_buf)) {
+                ESP_LOGE(TAG, "Received protocol message is too large");
+                msg_len = 0;
+              }
+
+              msg_buf[msg_len++] = buf[i];
+
+              if (buf[i] == 0x00) {
+                process_protocol_msg(msg_buf, msg_len);
+                msg_len = 0;
+              }
+            }*/
+
+      std::optional<protocol::Msg> msg =
+          protocol::recv_msg_from_ready_to_read_fd(fds[2].fd, recv);
+
+      // TODO deutet noch fälschlicherweise auf Verbindungsabbruch hin
+      // Genauere Fehlerbehandlung nötig
+      if (!msg) {
         fds[2].fd = -1;
         fds[1].fd = listening_fd;
         ESP_LOGW(TAG, "Client disconnected -> TCP Connection Reset");
       }
 
-      for (int i = 0; i < recv_len; ++i) {
-        if (msg_len >= sizeof(msg_buf)) {
-          ESP_LOGE(TAG, "Received protocol message is too large");
-          msg_len = 0;
-        }
-
-        msg_buf[msg_len++] = buf[i];
-
-        if (buf[i] == 0x00) {
-          process_protocol_msg(msg_buf, msg_len);
-          msg_len = 0;
-        }
-      }
+      dispatcher::dispatch(msg.value());
     }
 
     // Verbindungsabbruch

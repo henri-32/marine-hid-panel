@@ -3,7 +3,7 @@
 #include "shared_types.h"
 #include <string>
 
-static const Configuration_t default_config{};
+static  Configuration_t default_config{};
 
 static class ConfigurationService {
 public:

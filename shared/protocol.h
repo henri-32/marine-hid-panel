@@ -1,10 +1,15 @@
 #pragma once
+#include "../third_party/cobs-c/cobs.h"
+#include "../third_party/zpp_bits/zpp_bits.h"
 #include "shared_types.h"
 #include <cstdint>
+#include <iostream>
+#include <span>
 #include <string_view>
 #include <variant>
 
 namespace protocol {
+
 enum class msgType : uint8_t {
   HANDSHAKE,
   REQUEST_CURRENT_CONFIG,
@@ -18,6 +23,173 @@ struct Msg {
   ID_TAG id;
   std::variant<ID_TAG, Configuration_t, bool> payload;
 };
+
+/* ================================================================
+ *                          Konstanten
+ * ================================================================ */
+
+// Größe der Serialisierung ist unbekannt, sollte aber gleich der ursprünglichen
+// Größe sein, bei meinen Datentypen. *2 Als Sicherheitsmarge
+constexpr const size_t SERIALIZATION_BUF_SIZE = sizeof(Msg) * 2;
+
+// Zusätzlich Platz für den Cobs Delimiter
+constexpr const size_t ENCODE_BUF_SIZE =
+    COBS_ENCODE_DST_BUF_LEN_MAX(SERIALIZATION_BUF_SIZE + 1);
+
+// Das gleiche zum Decodieren
+constexpr const size_t DECODE_BUFFER_SIZE =
+    COBS_DECODE_DST_BUF_LEN_MAX(SERIALIZATION_BUF_SIZE + 1);
+
+// Nachrichtengrenze des Cobs Protokolls
+constexpr const uint8_t COBS_DELIMITER = 0x00;
+
+// ANSI Escape Sequenzen fürs Logging
+constexpr const char *RED = "\033[31m";
+constexpr const char *GREEN = "\033[32m";
+constexpr const char *COLOR_RESET = "\033[30m";
+
+/*=================================================================
+ *                          Forward Declarations
+ *=================================================================
+ */
+const constexpr char *msgType_to_char(msgType type);
+
+/*
+ * msg: A reference to the message that should be sent
+ *
+ * fd: The filedescriptor by which the message should be sent
+ *
+ * send_implementation: A function pointer to the implementation of the send()
+ *                      function
+ */
+static inline int send_msg_out(const Msg &msg, int fd,
+                               ssize_t (*send_implementation)(int, const void *,
+                                                              size_t, int)) {
+  uint8_t serialization_buf[SERIALIZATION_BUF_SIZE];
+
+  zpp::bits::out out{serialization_buf, zpp::bits::endian::big{}};
+  if (failure(out(msg))) {
+    std::cout << RED
+              << " PROTOCOL_LOG(from send_msg_out): Failed to serialize data"
+              << COLOR_RESET << '\n';
+    return 1;
+  }
+
+  uint8_t encode_buf[ENCODE_BUF_SIZE];
+
+  cobs_encode_result r = cobs_encode(encode_buf, sizeof(encode_buf),
+                                     serialization_buf, out.position());
+
+  if (r.status != COBS_ENCODE_OK || r.out_len <= 0) {
+    std::cerr << RED << "PROTOCOL_LOG(from send_msg_out):Failed to cobs encode"
+              << COLOR_RESET << '\n';
+    return 1;
+  }
+
+  encode_buf[r.out_len] = COBS_DELIMITER;
+
+  if (send_implementation(fd, encode_buf, r.out_len + 1, 0) <= 0) {
+    std::cerr << RED
+              << "PROTOCOL_LOG(from send_msg_out):Failed to send protocol::Msg"
+              << COLOR_RESET << '\n';
+    return 1;
+  }
+
+  std::cout << GREEN << "PROTOCOL_LOG(from send_msg_out): Message of type "
+            << msgType_to_char(msg.type) << " sent" << COLOR_RESET << '\n';
+  return 0;
+}
+
+/* TODO Bisher kann nur eine Nachricht gleichzeitig empfangen werden,
+ * Bufferoverflows fragmentieren Nachrichten unwiderruflich und der Parser state
+ * ist global und kann damit neue TCP Verbindungen beeinflussen.
+ * Fehlerbehandlung des TCP Streams ist zu generisch */
+static inline std::optional<Msg> recv_msg_from_ready_to_read_fd(
+    int fd, ssize_t (*recv_implementation)(int, void *, size_t, int)) {
+
+  /* Buffer für die zurückgegebene protocol::msg
+   * Wird implizit bei der Rückgabe zu optional<Msg> konvertiert.
+   * Bewusst kein Optional, damit die Serialisierung unabhängig davon ist.*/
+  Msg return_msg{};
+
+  /*====================================================================
+   * Lambda um innerhalb der Schleife vollständige Nachrichten
+   * weiterverarbeiten zu können
+   * ===================================================================*/
+  auto handle_complete_msg_buf = [&](void *buf, int len) -> int {
+    uint8_t decode_buf[COBS_DECODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg))];
+
+    cobs_decode_result r =
+        cobs_decode(decode_buf, sizeof(decode_buf), buf, len - 1);
+
+    if (r.status != COBS_DECODE_OK) {
+      std::cerr << "Failed to Cobs decode\n";
+      return 1;
+    }
+
+    std::span<uint8_t> data(decode_buf, r.out_len);
+
+    zpp::bits::in in{data, zpp::bits::endian::big{}};
+
+    if (failure(in(return_msg))) {
+      std::cerr << "Failed to deserialize\n";
+      return 1;
+    };
+    return 0;
+  };
+
+  // Variable um das Ergebnis des Lambdas zu speichern
+  int handle_result = -1;
+
+  // Buffer, in welchen die Bytes der recv_implementierung geschrieben werden
+  uint8_t buf[sizeof(protocol::Msg) * 2];
+
+  // Buffer, welcher die Nachricht anhand des Cobs Delimiters zusammensetzt
+  static uint8_t
+      msg_buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg) + 1)];
+
+  // Länge der in den msg_buf geschriebenen Bytes
+  static size_t msg_len = 0;
+
+  // Lesen aus dem Stream mit Speicherung der tatsächlich empfangenen Länge
+  int recv_len = recv_implementation(fd, &buf, sizeof(buf), 0);
+
+  if (recv_len == 0 || (recv_len < 0 && errno != EAGAIN &&
+                        errno != EWOULDBLOCK && errno != EINTR)) {
+    return std::nullopt;
+  }
+
+  // Schleife um aus dem Streambuffer anhand des Cobs Delimiters die Nachricht
+  // zu ermitteln
+  for (int i = 0; i < recv_len; ++i) {
+    // Check der Länge
+    if (msg_len >= sizeof(msg_buf)) {
+      std::cerr << "Received protocol message is too large\n";
+      msg_len = 0;
+    }
+
+    msg_buf[msg_len++] = buf[i];
+
+    // Erkennen der Nachrichtengrenze
+    if (buf[i] == 0x00) {
+      // Ausführung des Lambdas zur Decodierung und Deserialisierung
+      handle_result = handle_complete_msg_buf(msg_buf, msg_len);
+      msg_len = 0;
+    }
+  }
+
+  // Wenn Decodierung und Deserialisierung nicht erfolgreich war, wird nullopt
+  // zurückgegeben
+  if (handle_result != 0) {
+    return std::nullopt;
+  }
+  std::cout << GREEN
+            << "PROTOCOL_LOG(from recv_msg_from_ready_to_read_fd): "
+               "Received Msg of Type"
+            << msgType_to_char(return_msg.type) << COLOR_RESET << '\n';
+
+  return return_msg;
+}
 
 const constexpr char *msgType_to_char(msgType type) {
   switch (type) {
@@ -51,7 +223,7 @@ const constexpr char *payload_to_char(bool payload) {
   };
 }
 
-const constexpr char *payload_to_string(ID_TAG tag) {
+const constexpr char *payload_to_char(ID_TAG tag) {
   if (tag == ID_TAG{CONFIG_GUI_IDENTIFICATION_TAG}) {
     return "CONFIG_GUI_IDENTIFICATION_TAG";
   } else if (tag == ID_TAG{CONFIG_FIRMWARE_IDENTIFICATION_TAG}) {

@@ -13,7 +13,7 @@ void process_message(uint8_t *msg_buf, size_t size) {
   cobs_decode_result r =
       cobs_decode(decode_buf, sizeof(decode_buf), msg_buf, size - 1);
 
-  if (r.status != COBS_DECODE_OK ) {
+  if (r.status != COBS_DECODE_OK) {
     std::cerr << "Failed to Cobs decode\n";
     return;
   }
@@ -29,37 +29,48 @@ void process_message(uint8_t *msg_buf, size_t size) {
     return;
   };
 
-  std::cout << "Received msg of type" << protocol::msgType_to_char(msg.type) << '\n';
+  std::cout << "Received msg of type" << protocol::msgType_to_char(msg.type)
+            << '\n';
 }
 
-void incoming_msg_cb(int fd, void *data) {
-  uint8_t buf[sizeof(protocol::Msg) * 2];
+void tcp_fd_ready_to_read_cb(int fd, void *data) {
+  /*
+    uint8_t buf[sizeof(protocol::Msg) * 2];
 
-  static uint8_t
-      msg_buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg) + 1)];
+    static uint8_t
+        msg_buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg) + 1)];
 
-  static size_t msg_len = 0;
+    static size_t msg_len = 0;
 
-  int received_len = recv(fd, &buf, sizeof(buf), 0);
+    int received_len = recv(fd, &buf, sizeof(buf), 0);
 
-  for (int i = 0; i < received_len; ++i) {
-    if (msg_len >= sizeof(msg_buf)) {
-      std::cerr << "Received protocol message is too large";
-      msg_len = 0;
+    for (int i = 0; i < received_len; ++i) {
+      if (msg_len >= sizeof(msg_buf)) {
+        std::cerr << "Received protocol message is too large";
+        msg_len = 0;
+      }
+
+      msg_buf[msg_len++] = buf[i];
+
+      if (buf[i] == 0x00) {
+        process_message(msg_buf, msg_len);
+        msg_len = 0;
+      }
     }
+  */
 
-    msg_buf[msg_len++] = buf[i];
+  std::optional<protocol::Msg> msg =
+      protocol::recv_msg_from_ready_to_read_fd(fd, ::recv);
 
-    if (buf[i] == 0x00) {
-      process_message(msg_buf, msg_len);
-      msg_len = 0;
-    }
+  if (!msg) {
+    std::cout << "Failed to receive a message in incoming_msg_cb\n";
   }
+  std::cout << protocol::msgType_to_char(msg.value().type) << '\n';
 };
 
 void discovery_rcv_cb(int fd, void *data) {
   auto wdw = static_cast<MainWindow *>(data);
-  uint8_t buf[sizeof(protocol::Msg)*2];
+  uint8_t buf[sizeof(protocol::Msg) * 2];
 
   sockaddr_in panel_addr{};
   socklen_t panel_len = sizeof(panel_addr);
@@ -95,7 +106,7 @@ void discovery_rcv_cb(int fd, void *data) {
   std::cout << "Correct Panel identification\n";
 
   int r = wdw->ctx_->commServer->tcp_connect_to_panel(&panel_addr);
-  Fl::add_fd(wdw->ctx_->commServer->panel_comm_fd_, FL_READ, incoming_msg_cb,
+  Fl::add_fd(wdw->ctx_->commServer->panel_comm_fd_, FL_READ, tcp_fd_ready_to_read_cb,
              &wdw);
 
   if (r == 0) {
