@@ -37,7 +37,7 @@ constexpr const size_t ENCODE_BUF_SIZE =
     COBS_ENCODE_DST_BUF_LEN_MAX(SERIALIZATION_BUF_SIZE + 1);
 
 // Das gleiche zum Decodieren
-constexpr const size_t DECODE_BUFFER_SIZE =
+constexpr const size_t DECODE_BUF_SIZE =
     COBS_DECODE_DST_BUF_LEN_MAX(SERIALIZATION_BUF_SIZE + 1);
 
 // Nachrichtengrenze des Cobs Protokolls
@@ -54,10 +54,13 @@ constexpr const char *COLOR_RESET = "\033[30m";
  */
 const constexpr char *msgType_to_char(msgType type);
 
-/*
- * msg: A reference to the message that should be sent
+/* Serialisieren, Codieren und Versenden einer Protokollnachricht über die
+ * gegebene send Implementierung
  *
- * fd: The filedescriptor by which the message should be sent
+ * msg:                 A reference to the message
+ * that should be sent
+ *
+ * fd:                  The filedescriptor by which the message should be sent
  *
  * send_implementation: A function pointer to the implementation of the send()
  *                      function
@@ -65,8 +68,11 @@ const constexpr char *msgType_to_char(msgType type);
 static inline int send_msg_out(const Msg &msg, int fd,
                                ssize_t (*send_implementation)(int, const void *,
                                                               size_t, int)) {
+
+  // Buffer für die Serialisierung
   uint8_t serialization_buf[SERIALIZATION_BUF_SIZE];
 
+  // Serialisierung der übergebenen Msg
   zpp::bits::out out{serialization_buf, zpp::bits::endian::big{}};
   if (failure(out(msg))) {
     std::cout << RED
@@ -75,6 +81,7 @@ static inline int send_msg_out(const Msg &msg, int fd,
     return 1;
   }
 
+  // Buffer für die Cobs Codierung
   uint8_t encode_buf[ENCODE_BUF_SIZE];
 
   cobs_encode_result r = cobs_encode(encode_buf, sizeof(encode_buf),
@@ -86,8 +93,11 @@ static inline int send_msg_out(const Msg &msg, int fd,
     return 1;
   }
 
+  // Anhängen des Cobs Delimiters als Nachrichtengrenze
   encode_buf[r.out_len] = COBS_DELIMITER;
 
+  // Senden der serialisierten und codierten Nachricht mittels des callbacks,
+  // welcher die übergebene send Implementierung ist
   if (send_implementation(fd, encode_buf, r.out_len + 1, 0) <= 0) {
     std::cerr << RED
               << "PROTOCOL_LOG(from send_msg_out):Failed to send protocol::Msg"
@@ -109,7 +119,7 @@ static inline std::optional<Msg> recv_msg_from_ready_to_read_fd(
 
   /* Buffer für die zurückgegebene protocol::msg
    * Wird implizit bei der Rückgabe zu optional<Msg> konvertiert.
-   * Bewusst kein Optional, damit die Serialisierung unabhängig davon ist.*/
+   * Bewusst kein optional, damit die Serialisierung unabhängig davon bleibt.*/
   Msg return_msg{};
 
   /*====================================================================
@@ -117,7 +127,7 @@ static inline std::optional<Msg> recv_msg_from_ready_to_read_fd(
    * weiterverarbeiten zu können
    * ===================================================================*/
   auto handle_complete_msg_buf = [&](void *buf, int len) -> int {
-    uint8_t decode_buf[COBS_DECODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg))];
+    uint8_t decode_buf[DECODE_BUF_SIZE];
 
     cobs_decode_result r =
         cobs_decode(decode_buf, sizeof(decode_buf), buf, len - 1);
@@ -191,6 +201,8 @@ static inline std::optional<Msg> recv_msg_from_ready_to_read_fd(
   return return_msg;
 }
 
+// Utility Funktion fürs Logging, um Nachrichtentypen in die passenden Strings
+// zu übersetzen
 const constexpr char *msgType_to_char(msgType type) {
   switch (type) {
   case protocol::msgType::HANDSHAKE:
@@ -223,7 +235,9 @@ const constexpr char *payload_to_char(bool payload) {
   };
 }
 
-const constexpr char *payload_to_char(ID_TAG tag) {
+// Utility Funktion fürs Logging, um ID_TAGS in die passenden Strings
+// zu übersetzen
+const constexpr char *ID_TAG_to_char(ID_TAG tag) {
   if (tag == ID_TAG{CONFIG_GUI_IDENTIFICATION_TAG}) {
     return "CONFIG_GUI_IDENTIFICATION_TAG";
   } else if (tag == ID_TAG{CONFIG_FIRMWARE_IDENTIFICATION_TAG}) {

@@ -20,7 +20,7 @@ const static char *TAG = "Config Server Task";
 static TaskHandle_t config_server_th = nullptr;
 
 // Bitmaske für die Task-Notification zum kontrollierten Beenden.
-constexpr uint32_t STOP_CONFIG_NETWORK = 1U << 0;
+constexpr const uint32_t STOP_CONFIG_NETWORK = 1U << 0;
 
 void process_protocol_msg(void *msg, size_t len) {
   if (len == 0) {
@@ -113,8 +113,17 @@ static void config_server_task(void *args) {
   fds[2].fd = -1;
   fds[2].events = POLLIN;
 
+  //==============================================================================================
+  //==============================================================================================
+  //                                    WHILE SCHLEIFE
+  //==============================================================================================
+  //==============================================================================================
   while (true) {
 
+    /* Polling der file descriptoren, um einerseits mit dem Timeout den Task
+     * häufig genug in den blocked state zu versetzten, und andererseits noch
+     * FreeRTOS task notifications abfragen zu können, um den Task bei
+     * abschalten des Netzwerks löschen zu können */
     poll(fds, 3, 1000);
 
 #ifdef DEBUG_LOG
@@ -152,8 +161,12 @@ static void config_server_task(void *args) {
     // Behandlung des UDP Discovery Sockets
     //========================================================================================
     if (fds[0].revents & POLLIN) {
+
+      // Buffer für das Datagramm
       uint8_t dgram_buf[sizeof(protocol::Msg)];
 
+      // Empfangen des UDP Datagrams in den Buffer und Speichern des Client
+      // Sockets
       if (recvfrom(discovery_fd, &dgram_buf, sizeof(dgram_buf), 0,
                    reinterpret_cast<sockaddr *>(&client_udp_addr),
                    &client_udp_len) <= 0) {
@@ -161,36 +174,48 @@ static void config_server_task(void *args) {
                  "Recieving from POLLIN ready UDP Discovery Socket failed");
       }
 
-      ESP_LOGI(TAG, "Received msg on UDP Discovery Socket");
+      // Aufgrund der Datagram Eigenschaften ist keine Codierung mit dem Cobs
+      // Protokoll notwendig
 
+      // Buffer für die empfangene Nachricht, als auch die nächste gesendete
+      // Nachricht
       protocol::Msg msg;
+
+      // Deserialisierung des Datagrams
       zpp::bits::in in{dgram_buf, zpp::bits::endian::big{}};
       if (failure(in(msg))) {
         ESP_LOGE(TAG, "Serialization failed");
       }
 
+      // Prüfung des Nachrichtentyps und des ID_TAGS
       if (msg.type == protocol::msgType::HANDSHAKE) {
         auto id = *std::get_if<ID_TAG>(&msg.payload);
 
         if (id != ID_TAG(CONFIG_GUI_IDENTIFICATION_TAG)) {
           ESP_LOGW(TAG, "Wrong IDENTIFIER received");
-        } else {
-
-          msg.type = protocol::msgType::HANDSHAKE;
-          msg.payload = ID_TAG(CONFIG_FIRMWARE_IDENTIFICATION_TAG);
-
-          uint8_t serialized[sizeof(msg)];
-          zpp::bits::out out{serialized, zpp::bits::endian::big{}};
-          if (failure(out(msg))) {
-            ESP_LOGE(TAG, "Serialization failed");
-          }
-
-          if (sendto(discovery_fd, &serialized, sizeof(serialized), 0,
-                     reinterpret_cast<sockaddr *>(&client_udp_addr),
-                     client_udp_len) <= 0) {
-            ESP_LOGE(TAG, "Failed to send discovery answer");
-          }
         }
+
+        // Überschreiben der Nachrichtenwerten mit den eigenen Handshakewerten
+        msg.type = protocol::msgType::HANDSHAKE;
+        msg.payload = ID_TAG(CONFIG_FIRMWARE_IDENTIFICATION_TAG);
+
+        // Buffer für die Serialisierung
+        uint8_t serialize_buf[sizeof(msg)];
+
+        // Serialisierung der Nachricht in den Buffer
+        zpp::bits::out out{serialize_buf, zpp::bits::endian::big{}};
+        if (failure(out(msg))) {
+          ESP_LOGE(TAG, "Serialization failed");
+        }
+
+        // Versenden des Buffers via UDP an den Socket, von welchem die
+        // Handshake Nachricht empfangen wurde
+        if (sendto(discovery_fd, &serialize_buf, sizeof(serialize_buf), 0,
+                   reinterpret_cast<sockaddr *>(&client_udp_addr),
+                   client_udp_len) <= 0) {
+          ESP_LOGE(TAG, "Failed to send discovery answer");
+        }
+        ESP_LOGI(TAG, "Server UDP Discovery Handshake completed");
       }
     }
 
@@ -221,43 +246,13 @@ static void config_server_task(void *args) {
     // Behandlung des TCP Client sockets
     //========================================================================================
     if (fds[2].revents & POLLIN) {
-      /*
-            uint8_t buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg) *
-                                                    MAXIMUM_ALLOWED_MSG_SEND)];
-
-            static uint8_t
-                msg_buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg)) + 1];
-
-            static size_t msg_len = 0;
-
-            int recv_len = recv(fds[2].fd, &buf, sizeof(buf), 0);
-
-            if (recv_len == 0 || (recv_len < 0 && errno != EAGAIN &&
-                                  errno != EWOULDBLOCK && errno != EINTR)) {
-              fds[2].fd = -1;
-              fds[1].fd = listening_fd;
-              ESP_LOGW(TAG, "Client disconnected -> TCP Connection Reset");
-            }
-
-            for (int i = 0; i < recv_len; ++i) {
-              if (msg_len >= sizeof(msg_buf)) {
-                ESP_LOGE(TAG, "Received protocol message is too large");
-                msg_len = 0;
-              }
-
-              msg_buf[msg_len++] = buf[i];
-
-              if (buf[i] == 0x00) {
-                process_protocol_msg(msg_buf, msg_len);
-                msg_len = 0;
-              }
-            }*/
 
       std::optional<protocol::Msg> msg =
           protocol::recv_msg_from_ready_to_read_fd(fds[2].fd, recv);
 
-      // TODO deutet noch fälschlicherweise auf Verbindungsabbruch hin
-      // Genauere Fehlerbehandlung nötig
+      // TODO Aktuell umfasst ein nullopt in msg auch nicht ordnungsgemäße
+      // Beendigungen der TCP Verbindung. Dies sollte differenzierter behandelt
+      // werden Genauere Fehlerbehandlung nötig
       if (!msg) {
         fds[2].fd = -1;
         fds[1].fd = listening_fd;
@@ -304,27 +299,27 @@ static void config_server_task(void *args) {
 int initialize_config_servers() {
   if (config_server_th != nullptr) {
     return 0;
+
+    const BaseType_t task_created = xTaskCreate(
+        config_server_task, "tcp_server", 4096, nullptr, 5, &config_server_th);
+
+    if (task_created != pdPASS) {
+      config_server_th = nullptr;
+      ESP_LOGE(TAG, "Could not create config server task");
+      return 1;
+    }
+
+    ESP_LOGI(TAG, "registered");
+    return 0;
   }
 
-  const BaseType_t task_created = xTaskCreate(
-      config_server_task, "tcp_server", 4096, nullptr, 5, &config_server_th);
+  void stop_config_servers() {
+    if (config_server_th == nullptr) {
+      return;
+    }
 
-  if (task_created != pdPASS) {
-    config_server_th = nullptr;
-    ESP_LOGE(TAG, "Could not create config server task");
-    return 1;
+    if (xTaskNotify(config_server_th, STOP_CONFIG_NETWORK, eSetBits) !=
+        pdPASS) {
+      ESP_LOGE(TAG, "Could not notify config server task");
+    }
   }
-
-  ESP_LOGI(TAG, "registered");
-  return 0;
-}
-
-void stop_config_servers() {
-  if (config_server_th == nullptr) {
-    return;
-  }
-
-  if (xTaskNotify(config_server_th, STOP_CONFIG_NETWORK, eSetBits) != pdPASS) {
-    ESP_LOGE(TAG, "Could not notify config server task");
-  }
-}
