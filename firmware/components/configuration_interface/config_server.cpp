@@ -12,7 +12,9 @@
 #include "sys/poll.h"
 #include <cerrno>
 #include <cstdint>
+#include <cstring>
 #include <optional>
+#include <string>
 #include <sys/types.h>
 
 const static char *TAG = "Config Server Task";
@@ -33,7 +35,7 @@ void process_protocol_msg(void *msg, size_t len) {
     return;
   };
 
-  uint8_t buf[sizeof(protocol::Msg)];
+  uint8_t buf[sizeof(protocol::msg_t)];
 
   cobs_decode_result r = cobs_decode(buf, sizeof(buf), msg, len - 1);
   if (r.status != COBS_DECODE_OK) {
@@ -41,7 +43,7 @@ void process_protocol_msg(void *msg, size_t len) {
     return;
   }
 
-  protocol::Msg message{};
+  protocol::msg_t message{};
   zpp::bits::in in{buf, zpp::bits::endian::big{}};
 
   if (failure(in(message))) {
@@ -112,6 +114,14 @@ static void config_server_task(void *args) {
   fds[2].fd = -1;
   fds[2].events = POLLIN;
 
+  auto handle_client_disconnect = [&]() {
+    close(fds[2].fd);
+    fds[2].fd = -1;
+    client_fd = -1;
+    fds[1].fd = listening_fd;
+    ESP_LOGW(TAG, "Client disconnected -> TCP Connection Reset");
+  };
+
   //==============================================================================================
   //==============================================================================================
   //                                    WHILE SCHLEIFE
@@ -162,7 +172,7 @@ static void config_server_task(void *args) {
     if (fds[0].revents & POLLIN) {
 
       // Buffer für das Datagramm
-      uint8_t dgram_buf[sizeof(protocol::Msg)];
+      uint8_t dgram_buf[sizeof(protocol::msg_t)];
 
       // Empfangen des UDP Datagrams in den Buffer und Speichern des Client
       // Sockets
@@ -178,7 +188,7 @@ static void config_server_task(void *args) {
 
       // Buffer für die empfangene Nachricht, als auch die nächste gesendete
       // Nachricht
-      protocol::Msg msg;
+      protocol::msg_t msg;
 
       // Deserialisierung des Datagrams
       zpp::bits::in in{dgram_buf, zpp::bits::endian::big{}};
@@ -186,18 +196,18 @@ static void config_server_task(void *args) {
         ESP_LOGE(TAG, "Serialization failed");
       }
 
-      // Prüfung des Nachrichtentyps und des protocol::ID_TAGS
+      // Prüfung des Nachrichtentyps und des protocol::ID_tS
       if (msg.type == protocol::msgType::HANDSHAKE) {
-        auto id = *std::get_if<protocol::ID_TAG>(&msg.payload);
+        auto id = *std::get_if<protocol::ID_t>(&msg.payload);
 
-        if (id != protocol::ID_TAG(protocol::CONFIG_GUI_IDENTIFICATION_TAG)) {
+        if (id != protocol::ID_t(protocol::CONFIG_GUI_IDENTIFICATION_TAG)) {
           ESP_LOGW(TAG, "Wrong IDENTIFIER received");
         }
 
         // Überschreiben der Nachrichtenwerten mit den eigenen Handshakewerten
         msg.type = protocol::msgType::HANDSHAKE;
         msg.payload =
-            protocol::ID_TAG(protocol::CONFIG_FIRMWARE_IDENTIFICATION_TAG);
+            protocol::ID_t(protocol::CONFIG_FIRMWARE_IDENTIFICATION_TAG);
 
         // Buffer für die Serialisierung
         uint8_t serialize_buf[sizeof(msg)];
@@ -246,32 +256,31 @@ static void config_server_task(void *args) {
     // Behandlung des TCP Client sockets
     //========================================================================================
     if (fds[2].revents & POLLIN) {
+      using namespace protocol;
 
-      std::optional<protocol::Msg> msg =
-          protocol::recv_msg_from_ready_to_read_fd(fds[2].fd, recv);
+      recv_result_t result = recv_msg_from_ready_to_read_fd(fds[2].fd, recv);
+
+      if (result.status == recv_status::OK && result.msg) {
+        dispatcher::dispatch(result.msg.value());
+      }
 
       // TODO Aktuell umfasst ein nullopt in msg auch nicht ordnungsgemäße
       // Beendigungen der TCP Verbindung. Dies sollte differenzierter behandelt
       // werden Genauere Fehlerbehandlung nötig
-      if (!msg) {
-        fds[2].fd = -1;
-        fds[1].fd = listening_fd;
-        ESP_LOGW(TAG, "Client disconnected -> TCP Connection Reset");
+      if (result.status == recv_status::RECV_LEN_ZERO) {
+        handle_client_disconnect();
       }
 
-      dispatcher::dispatch(msg.value());
+      if (result.status == recv_status::RECV_FAILED_WITH_ERRNO_SET) {
+        std::string errno_str = std::to_string(*std::strerror(result.errno_));
+        ESP_LOGE(TAG, "%s", errno_str);
+        handle_client_disconnect();
+      }
     }
 
     // Verbindungsabbruch
     if (fds[2].revents & (POLLERR | POLLHUP)) {
-      // Ermöglicht erneute Annahme von Clients (Neuverbindung)
-      close(fds[2].fd);
-      client_fd = -1;
-      fds[2].fd = -1;
-
-      // Wurde bei accept vom Client auf -1 gesetzt um weitere Verbindungen zu
-      // verhindern
-      fds[1].fd = listening_fd;
+      handle_client_disconnect();
     }
 
     // Erhält die config_server_task STOP_CONFIG_NETWORK task notification
@@ -299,18 +308,18 @@ static void config_server_task(void *args) {
 int initialize_config_servers() {
   if (config_server_th != nullptr) {
     return 0;
-
-    const BaseType_t task_created = xTaskCreate(
-        config_server_task, "tcp_server", 4096, nullptr, 5, &config_server_th);
-
-    if (task_created != pdPASS) {
-      config_server_th = nullptr;
-      ESP_LOGE(TAG, "Could not create config server task");
-      return 1;
-    }
-
-    ESP_LOGI(TAG, "registered");
   }
+
+  const BaseType_t task_created = xTaskCreate(
+      config_server_task, "tcp_server", 4096, nullptr, 5, &config_server_th);
+
+  if (task_created != pdPASS) {
+    config_server_th = nullptr;
+    ESP_LOGE(TAG, "Could not create config server task");
+    return 1;
+  }
+
+  ESP_LOGI(TAG, "registered");
   return 0;
 }
 

@@ -17,20 +17,20 @@ static QueueHandle_t gui_queue;
 
 const char *TAG = "MESSAGE DISPATCHER";
 
-void init() { gui_queue = xQueueCreate(10, sizeof(protocol::Msg)); }
+void init() { gui_queue = xQueueCreate(10, sizeof(protocol::msg_t)); }
 
-void dispatch(const protocol::Msg &msg) {
+void dispatch(const protocol::msg_t &msg) {
   auto r = xQueueSend(gui_queue, &msg, pdMS_TO_TICKS(100));
   if (r != pdPASS) {
-    ESP_LOGE(TAG, "Failed to send PPMsg to dispatcher");
+    ESP_LOGE(TAG, "Failed to send PPmsg_t to dispatcher");
   }
 
   // TESTZWECKE
-  protocol::Msg msg_out{};
+  protocol::msg_t msg_out{};
   switch (msg.type) {
   case protocol::msgType::REQUEST_STORED_CONFIG:
     msg_out.type = protocol::msgType::SHARE_STORED_CONFIG;
-    msg_out.id = protocol::ID_TAG(protocol::CONFIG_FIRMWARE_IDENTIFICATION_TAG);
+    msg_out.id = protocol::ID_t(protocol::CONFIG_FIRMWARE_IDENTIFICATION_TAG);
     msg_out.payload.emplace<protocol::configuration_t>(
         configuration_service::get_config());
 

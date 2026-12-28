@@ -23,15 +23,24 @@
 #include <variant>
 
 namespace protocol {
-struct ID_TAG {
+
+/*========================================================================
+ *                          Typen
+ *========================================================================*/
+
+// Identifizierungstag von GUI und Firmwareprogramm in der gegenseitigen
+// Kommunikation
+struct ID_t {
   uint16_t value;
-  bool operator==(const ID_TAG &) const = default;
+  bool operator==(const ID_t &) const = default;
 };
 
+// Typ für die Panel Konfiguration
 struct configuration_t {
   std::array<char, 26> test = std::to_array("Test Configuration Struct");
 };
 
+// Nachrichtentypen des Protokolls
 enum class msgType : uint8_t {
   HANDSHAKE,
   REQUEST_CURRENT_CONFIG,
@@ -40,10 +49,25 @@ enum class msgType : uint8_t {
   SHARE_STORED_CONFIG,
 };
 
-struct Msg {
+// Nachricht
+struct msg_t {
   msgType type{};
-  ID_TAG id;
-  std::variant<ID_TAG, configuration_t, bool> payload;
+  ID_t id;
+  std::variant<ID_t, configuration_t, bool> payload;
+};
+
+enum class recv_status {
+  OK,
+  RECV_LEN_ZERO,
+  RECV_FAILED_WITH_ERRNO_SET,
+  COBS_FAILED,
+  ZPP_FAILED,
+};
+
+struct recv_result_t {
+  recv_status status;
+  int errno_;
+  std::optional<msg_t> msg;
 };
 
 /* ================================================================
@@ -52,7 +76,7 @@ struct Msg {
 
 // Größe der Serialisierung ist unbekannt, sollte aber gleich der ursprünglichen
 // Größe sein, bei meinen Datentypen. *2 Als Sicherheitsmarge
-constexpr const size_t SERIALIZATION_BUF_SIZE = sizeof(Msg) * 2;
+constexpr const size_t SERIALIZATION_BUF_SIZE = sizeof(msg_t) * 2;
 
 // Zusätzlich Platz für den Cobs Delimiter
 constexpr const size_t ENCODE_BUF_SIZE =
@@ -92,14 +116,14 @@ const constexpr char *msgType_to_char(msgType type);
  * send_implementation: A function pointer to the implementation of the send()
  *                      function
  */
-static inline int send_msg_out(const Msg &msg, int fd,
+static inline int send_msg_out(const msg_t &msg, int fd,
                                ssize_t (*send_implementation)(int, const void *,
                                                               size_t, int)) {
 
   // Buffer für die Serialisierung
   uint8_t serialization_buf[SERIALIZATION_BUF_SIZE];
 
-  // Serialisierung der übergebenen Msg
+  // Serialisierung der übergebenen msg_t
   zpp::bits::out out{serialization_buf, zpp::bits::endian::big{}};
   if (failure(out(msg))) {
     std::cout << RED
@@ -126,9 +150,10 @@ static inline int send_msg_out(const Msg &msg, int fd,
   // Senden der serialisierten und codierten Nachricht mittels des callbacks,
   // welcher die übergebene send Implementierung ist
   if (send_implementation(fd, encode_buf, r.out_len + 1, 0) <= 0) {
-    std::cerr << RED
-              << "PROTOCOL_LOG(from send_msg_out):Failed to send protocol::Msg"
-              << COLOR_RESET << '\n';
+    std::cerr
+        << RED
+        << "PROTOCOL_LOG(from send_msg_out):Failed to send protocol::msg_t"
+        << COLOR_RESET << '\n';
     return 1;
   }
 
@@ -141,13 +166,13 @@ static inline int send_msg_out(const Msg &msg, int fd,
  * Bufferoverflows fragmentieren Nachrichten unwiderruflich und der Parser state
  * ist global und kann damit neue TCP Verbindungen beeinflussen.
  * Fehlerbehandlung des TCP Streams ist zu generisch */
-static inline std::optional<Msg> recv_msg_from_ready_to_read_fd(
+static inline recv_result_t recv_msg_from_ready_to_read_fd(
     int fd, ssize_t (*recv_implementation)(int, void *, size_t, int)) {
 
   /* Buffer für die zurückgegebene protocol::msg
-   * Wird implizit bei der Rückgabe zu optional<Msg> konvertiert.
+   * Wird implizit bei der Rückgabe zu optional<msg_t> konvertiert.
    * Bewusst kein optional, damit die Serialisierung unabhängig davon bleibt.*/
-  Msg return_msg{};
+  msg_t return_msg{};
 
   /*====================================================================
    * Lambda um innerhalb der Schleife vollständige Nachrichten
@@ -170,7 +195,7 @@ static inline std::optional<Msg> recv_msg_from_ready_to_read_fd(
 
     if (failure(in(return_msg))) {
       std::cerr << "Failed to deserialize\n";
-      return 1;
+      return 2;
     };
     return 0;
   };
@@ -179,11 +204,11 @@ static inline std::optional<Msg> recv_msg_from_ready_to_read_fd(
   int handle_result = -1;
 
   // Buffer, in welchen die Bytes der recv_implementierung geschrieben werden
-  uint8_t buf[sizeof(protocol::Msg) * 2];
+  uint8_t buf[sizeof(protocol::msg_t) * 2];
 
   // Buffer, welcher die Nachricht anhand des Cobs Delimiters zusammensetzt
   static uint8_t
-      msg_buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(protocol::Msg) + 1)];
+      msg_buf[COBS_ENCODE_DST_BUF_LEN_MAX(sizeof(protocol::msg_t) + 1)];
 
   // Länge der in den msg_buf geschriebenen Bytes
   static size_t msg_len = 0;
@@ -191,10 +216,18 @@ static inline std::optional<Msg> recv_msg_from_ready_to_read_fd(
   // Lesen aus dem Stream mit Speicherung der tatsächlich empfangenen Länge
   int recv_len = recv_implementation(fd, &buf, sizeof(buf), 0);
 
-  if (recv_len == 0 || (recv_len < 0 && errno != EAGAIN &&
-                        errno != EWOULDBLOCK && errno != EINTR)) {
-    return std::nullopt;
+  if (recv_len == 0) {
+    return {.status = recv_status::RECV_LEN_ZERO, .errno_ = 0, .msg = msg_t{}};
   }
+
+  if (recv_len < 0 && errno != EAGAIN && errno != EWOULDBLOCK &&
+      errno != EINTR) {
+    return {
+        .status = recv_status::RECV_FAILED_WITH_ERRNO_SET,
+        .errno_ = errno,
+        .msg = msg_t{},
+    };
+  };
 
   // Schleife um aus dem Streambuffer anhand des Cobs Delimiters die Nachricht
   // zu ermitteln
@@ -217,15 +250,22 @@ static inline std::optional<Msg> recv_msg_from_ready_to_read_fd(
 
   // Wenn Decodierung und Deserialisierung nicht erfolgreich war, wird nullopt
   // zurückgegeben
-  if (handle_result != 0) {
-    return std::nullopt;
+  if (handle_result == 1) {
+    return {
+        .status = recv_status::COBS_FAILED, .errno_ = 0, .msg = std::nullopt};
   }
+
+  else if (handle_result == 2) {
+    return {
+        .status = recv_status::ZPP_FAILED, .errno_ = 0, .msg = std::nullopt};
+  }
+
   std::cout << GREEN
             << "PROTOCOL_LOG(from recv_msg_from_ready_to_read_fd): "
-               "Received Msg of Type"
+               "Received msg_t of Type"
             << msgType_to_char(return_msg.type) << COLOR_RESET << '\n';
 
-  return return_msg;
+  return {.status = recv_status::OK, .errno_ = 0, .msg = return_msg};
 }
 
 // Utility Funktion fürs Logging, um Nachrichtentypen in die passenden Strings
@@ -262,12 +302,12 @@ const constexpr char *payload_to_char(bool payload) {
   };
 }
 
-// Utility Funktion fürs Logging, um ID_TAGS in die passenden Strings
+// Utility Funktion fürs Logging, um ID_tS in die passenden Strings
 // zu übersetzen
-const constexpr char *ID_TAG_to_char(ID_TAG tag) {
-  if (tag == ID_TAG{CONFIG_GUI_IDENTIFICATION_TAG}) {
+const constexpr char *ID_t_to_char(ID_t tag) {
+  if (tag == ID_t{CONFIG_GUI_IDENTIFICATION_TAG}) {
     return "CONFIG_GUI_IDENTIFICATION_TAG";
-  } else if (tag == ID_TAG{CONFIG_FIRMWARE_IDENTIFICATION_TAG}) {
+  } else if (tag == ID_t{CONFIG_FIRMWARE_IDENTIFICATION_TAG}) {
     return "CONFIG_FIRMWARE_IDENTIFICATION_TAG";
   }
   return "Unknown ID TAG";

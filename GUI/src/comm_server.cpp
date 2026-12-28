@@ -37,8 +37,8 @@ int CommServer::tcp_connect_to_panel(sockaddr_in *panel_addr) {
   }
 };
 
-int CommServer::send(protocol::Msg msg) {
-  uint8_t buf[sizeof(protocol::Msg)]{};
+int CommServer::send(protocol::msg_t msg) {
+  uint8_t buf[sizeof(protocol::msg_t)]{};
 
   zpp::bits::out out{buf, zpp::bits::endian::big{}};
   if (failure(out(msg))) {
