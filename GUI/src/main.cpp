@@ -5,16 +5,9 @@
 #include <FL/Fl_Window.H>
 #include <unistd.h>
 
-CommServer sockServer{};
-
-WindowContext ctx{
-    .commServer = &sockServer,
-};
-
-
 int main(int argc, char **argv) {
 
-  MainWindow *mywindow = new MainWindow(900, 500, &ctx);
+  MainWindow *mywindow = new MainWindow(900, 500);
 
   return Fl::run();
 };

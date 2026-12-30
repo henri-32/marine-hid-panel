@@ -1,5 +1,5 @@
 #pragma once
-#include "callbacks.h"
+#include "button_callbacks.h"
 #include "comm_server.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
@@ -8,27 +8,21 @@
 #include <FL/Fl_Window.H>
 #include <unistd.h>
 
-struct WindowContext {
-  CommServer *commServer{};
-};
-
 class MainWindow : public Fl_Window {
 public:
-  MainWindow(int x, int y, WindowContext *ctx);
-  ~MainWindow() { close(ctx_->commServer->panel_comm_fd_); }
+  MainWindow(int x, int y);
 
   void init();
   void init_connect_to_panel_button();
   void init_sync_config_button();
   void redraw_connection_status();
 
-  WindowContext *ctx_;
-
-  struct State {
+  struct ApplicationState {
     bool tcp_connection = false;
-    bool config_request_pending = false;
+    protocol::configuration_t local_cfg_;
+    protocol::configuration_t current_panel_cfg_;
 
-  } state_;
+  } app_state_;
 
 private:
   Fl_Menu_Bar *menu_bar_;

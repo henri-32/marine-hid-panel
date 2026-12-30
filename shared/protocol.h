@@ -127,7 +127,7 @@ static inline int send_msg_out(const msg_t &msg, int fd,
   zpp::bits::out out{serialization_buf, zpp::bits::endian::big{}};
   if (failure(out(msg))) {
     std::cout << RED
-              << " PROTOCOL_LOG(from send_msg_out): Failed to serialize data"
+              << " PROTOCOL_LOG: Failed to serialize data"
               << COLOR_RESET << '\n';
     return 1;
   }
@@ -139,7 +139,7 @@ static inline int send_msg_out(const msg_t &msg, int fd,
                                      serialization_buf, out.position());
 
   if (r.status != COBS_ENCODE_OK || r.out_len <= 0) {
-    std::cerr << RED << "PROTOCOL_LOG(from send_msg_out):Failed to cobs encode"
+    std::cerr << RED << "PROTOCOL_LOG:Failed to cobs encode"
               << COLOR_RESET << '\n';
     return 1;
   }
@@ -152,12 +152,12 @@ static inline int send_msg_out(const msg_t &msg, int fd,
   if (send_implementation(fd, encode_buf, r.out_len + 1, 0) <= 0) {
     std::cerr
         << RED
-        << "PROTOCOL_LOG(from send_msg_out):Failed to send protocol::msg_t"
+        << "PROTOCOL_LOG):Failed to send protocol::msg_t"
         << COLOR_RESET << '\n';
     return 1;
   }
 
-  std::cout << GREEN << "PROTOCOL_LOG(from send_msg_out): Message of type "
+  std::cout << GREEN << "PROTOCOL_LOG: Message of type "
             << msgType_to_char(msg.type) << " sent" << COLOR_RESET << '\n';
   return 0;
 }
@@ -261,7 +261,7 @@ static inline recv_result_t recv_msg_from_ready_to_read_fd(
   }
 
   std::cout << GREEN
-            << "PROTOCOL_LOG(from recv_msg_from_ready_to_read_fd): "
+            << "PROTOCOL_LOG: "
                "Received message of Type "
             << msgType_to_char(return_msg.type) << COLOR_RESET << '\n';
 

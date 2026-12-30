@@ -8,32 +8,6 @@
 #include <net/if.h>
 #include <string>
 
-/*void process_message(uint8_t *msg_buf, size_t size) {
-  uint8_t decode_buf[COBS_DECODE_DST_BUF_LEN_MAX(sizeof(protocol::msg_t))];
-
-  cobs_decode_result r =
-      cobs_decode(decode_buf, sizeof(decode_buf), msg_buf, size - 1);
-
-  if (r.status != COBS_DECODE_OK) {
-    GUI_LOGE("COBS decoding failed while processing a message");
-    return;
-  }
-
-  std::span<const uint8_t> data(decode_buf, r.out_len);
-
-  protocol::msg_t msg;
-
-  zpp::bits::in in{data, zpp::bits::endian::big{}};
-
-  if (failure(in(msg))) {
-    GUI_LOGE("Message deserialization failed");
-    return;
-  };
-
-  GUI_LOGI(std::string("Received message of type ") +
-           protocol::msgType_to_char(msg.type));
-}*/
-
 void tcp_fd_ready_to_read_cb(int fd, void *data) {
   protocol::recv_result_t result =
       protocol::recv_msg_from_ready_to_read_fd(fd, ::recv);
@@ -43,8 +17,7 @@ void tcp_fd_ready_to_read_cb(int fd, void *data) {
   }
 
   // HIER MUSS DIE EIGENTLICHE MESSAGE VERARBEITUNG HIN
-  //  GUI_LOGI(std::string("Received message of type ") +
-  //          protocol::msgType_to_char(result.msg.value().type));
+  //
 };
 
 void discovery_rcv_cb(int fd, void *data) {
@@ -84,19 +57,19 @@ void discovery_rcv_cb(int fd, void *data) {
 
   GUI_LOGI("Panel identification verified");
 
-  int r = wdw->ctx_->commServer->tcp_connect_to_panel(&panel_addr);
-  Fl::add_fd(wdw->ctx_->commServer->panel_comm_fd_, FL_READ,
-             tcp_fd_ready_to_read_cb, &wdw);
+  int r = comm_server::tcp_connect_to_panel(&panel_addr);
+
+  Fl::add_fd(comm_server::get_panel_comm_fd(), FL_READ, tcp_fd_ready_to_read_cb,
+             &wdw);
 
   if (r == 0) {
-    wdw->state_.tcp_connection = true;
+    wdw->app_state_.tcp_connection = true;
   }
 };
 
 void connect_to_panel_cb(Fl_Widget *widget, void *data) {
-  MainWindow *wdw = static_cast<MainWindow *>(data);
-  CommServer *ss = wdw->ctx_->commServer;
-  int ds_fd = ss->discovery_sock();
+  auto wdw = static_cast<MainWindow *>(data);
+  int ds_fd = comm_server::discovery_sock();
 
   protocol::msg_t msg{};
   msg.type = protocol::msgType::HANDSHAKE;
@@ -148,10 +121,13 @@ void connect_to_panel_cb(Fl_Widget *widget, void *data) {
 
 void synchronize_config_cb(Fl_Widget *Widget, void *data) {
   auto wdw = static_cast<MainWindow *>(data);
-  protocol::msg_t msg{};
-  msg.type = protocol::msgType::REQUEST_STORED_CONFIG;
-  msg.id = protocol::ID_t(protocol::CONFIG_GUI_IDENTIFICATION_TAG);
-  msg.payload = true;
-  wdw->ctx_->commServer->send(msg);
-  wdw->state_.config_request_pending = true;
+
+  if (!wdw->app_state_.tcp_connection) {
+    GUI_LOGW("Tried to synchronize config while panel disconnected");
+  }
+
+  comm_server::send(
+      {.type = protocol::msgType::REQUEST_STORED_CONFIG,
+       .id = protocol::ID_t(protocol::CONFIG_GUI_IDENTIFICATION_TAG),
+       .payload = true});
 };

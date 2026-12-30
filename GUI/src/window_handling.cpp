@@ -5,8 +5,7 @@
 #include <net/if.h>
 #include <netinet/in.h>
 
-MainWindow::MainWindow(int x, int y, WindowContext *ctx)
-    : Fl_Window(x, y), ctx_(ctx) {
+MainWindow::MainWindow(int x, int y) : Fl_Window(x, y) {
   init();
   this->show();
 };
