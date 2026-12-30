@@ -4,8 +4,29 @@
 #include "nvs_flash.h"
 #include <string>
 
+namespace {
+
 constexpr const char *CONFIGURATION_STORAGE = "cfg_str";
 constexpr const char *CONFIG_KEY = "cfg";
+const protocol::configuration_t default_config{};
+
+class ConfigurationService {
+public:
+  void init();
+  int change_hot_config(const protocol::configuration_t cfg);
+  int save_config();
+  const protocol::configuration_t get_stored_config();
+
+private:
+  protocol::configuration_t hot_cfg_ = default_config;
+  protocol::configuration_t stored_cfg_;
+  const char *TAG = "CONFIGURATION_SERVER";
+};
+
+ConfigurationService& service_instance() {
+  static ConfigurationService instance;
+  return instance;
+}
 
 void ConfigurationService::init() {
   nvs_handle_t handle;
@@ -89,3 +110,17 @@ const protocol::configuration_t ConfigurationService::get_stored_config() {
   stored_cfg_ = cfg;
   return stored_cfg_;
 }
+
+} // namespace
+
+namespace configuration_service {
+
+void init() { service_instance().init(); }
+
+int save_config() { return service_instance().save_config(); }
+
+const protocol::configuration_t get_config() {
+  return service_instance().get_stored_config();
+}
+
+} // namespace configuration_service

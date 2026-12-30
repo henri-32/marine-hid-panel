@@ -57,10 +57,10 @@ void discovery_rcv_cb(int fd, void *data) {
 
   GUI_LOGI("Panel identification verified");
 
-  int r = comm_server::tcp_connect_to_panel(&panel_addr);
+  int r = comm_service::tcp_connect_to_panel(&panel_addr);
 
-  Fl::add_fd(comm_server::get_panel_comm_fd(), FL_READ, tcp_fd_ready_to_read_cb,
-             &wdw);
+  Fl::add_fd(comm_service::get_panel_comm_fd(), FL_READ, tcp_fd_ready_to_read_cb,
+             wdw);
 
   if (r == 0) {
     wdw->app_state_.tcp_connection = true;
@@ -69,7 +69,7 @@ void discovery_rcv_cb(int fd, void *data) {
 
 void connect_to_panel_cb(Fl_Widget *widget, void *data) {
   auto wdw = static_cast<MainWindow *>(data);
-  int ds_fd = comm_server::discovery_sock();
+  int ds_fd = comm_service::get_discovery_fd();
 
   protocol::msg_t msg{};
   msg.type = protocol::msgType::HANDSHAKE;
@@ -126,7 +126,7 @@ void synchronize_config_cb(Fl_Widget *Widget, void *data) {
     GUI_LOGW("Tried to synchronize config while panel disconnected");
   }
 
-  comm_server::send(
+  comm_service::send(
       {.type = protocol::msgType::REQUEST_STORED_CONFIG,
        .id = protocol::ID_t(protocol::CONFIG_GUI_IDENTIFICATION_TAG),
        .payload = true});

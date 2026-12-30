@@ -13,7 +13,7 @@ add_subdirectory(
 add_executable(marine_HID_GUI
 	src/main.cpp
 	src/window_handling.cpp
-	src/comm_server.cpp
+	src/comm_service.cpp
 	src/button_callbacks.cpp
     src/network_callbacks.cpp
 	src/application_callbacks.cpp

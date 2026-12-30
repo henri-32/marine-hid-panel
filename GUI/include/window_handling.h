@@ -1,6 +1,6 @@
 #pragma once
 #include "button_callbacks.h"
-#include "comm_server.h"
+#include "comm_service.h"
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>

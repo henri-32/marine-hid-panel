@@ -11,11 +11,13 @@
 
 namespace dispatcher {
 
+namespace {
+
 int gui_fd = -1;
-
-static QueueHandle_t gui_queue;
-
+QueueHandle_t gui_queue = nullptr;
 const char *TAG = "MESSAGE DISPATCHER";
+
+} // namespace
 
 void init() { gui_queue = xQueueCreate(10, sizeof(protocol::msg_t)); }
 

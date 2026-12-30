@@ -136,7 +136,7 @@ void discovery_rcv_cb(int fd, void *data) {
   GUI_LOGI("Panel identification verified");
 
   // TCP-Verbindung zur Adresse des antwortenden Panels aufbauen.
-  int r = comm_server::tcp_connect_to_panel(&panel_addr);
+  int r = comm_service::tcp_connect_to_panel(&panel_addr);
 
   // Verbindungsstatus bei erfolgreichem Verbindungsaufbau aktualisieren.
   if (r != 0) {
@@ -144,11 +144,12 @@ void discovery_rcv_cb(int fd, void *data) {
   }
   wdw->app_state_.tcp_connection = true;
   wdw->connect_to_panel_button_->label("Connection established");
+  wdw->connect_to_panel_button_->labelcolor(fl_rgb_color(166, 218, 151));
   wdw->connect_to_panel_button_->redraw();
 
   // TCP-Socket für eingehende Daten in die FLTK-Ereignisschleife aufnehmen.
-  Fl::add_fd(comm_server::get_panel_comm_fd(), FL_READ, tcp_fd_ready_to_read_cb,
-             &wdw);
+  Fl::add_fd(comm_service::get_panel_comm_fd(), FL_READ, tcp_fd_ready_to_read_cb,
+             wdw);
 };
 
 /********************************************************************************
@@ -168,9 +169,10 @@ void tcp_fd_ready_to_read_cb(int fd, void *data) {
   if (result.status != protocol::recv_status::OK || !result.msg) {
     auto wdw = static_cast<MainWindow *>(data);
 
-    comm_server::close_tcp_connection();
+    comm_service::close_tcp_connection();
     wdw->app_state_.tcp_connection = false;
     wdw->connect_to_panel_button_->label("Connect to panel");
+    wdw->connect_to_panel_button_->labelcolor(FL_FOREGROUND_COLOR);
     wdw->connect_to_panel_button_->redraw();
 
     GUI_LOGE(std::string("Failed to receive a message in ") + __func__ +

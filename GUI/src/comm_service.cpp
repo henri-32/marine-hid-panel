@@ -1,13 +1,33 @@
-#include "comm_server.h"
-#include "FL/Fl.H"
+#include "comm_service.h"
 #include "cobs-c/cobs.h"
 #include "gui_logging.h"
 #include "zpp_bits/zpp_bits.h"
 #include <arpa/inet.h>
+#include <cerrno>
 #include <cstring>
 #include <netinet/in.h>
 #include <string>
 #include <unistd.h>
+
+namespace {
+
+// Interne Implementierungsklasse; nicht Teil der öffentlichen API.
+class CS {
+public:
+  int get_discovery_fd();
+  int tcp_connect_to_panel(sockaddr_in *panel_addr);
+  int send(protocol::msg_t msg);
+  void close_tcp_connection();
+
+  int discovery_fd_ = -1;
+  int panel_comm_fd_ = -1;
+};
+
+// Gibt die statische Instanz für die Wrapperfunktionen zurück
+CS& cs_instance() {
+  static CS instance;
+  return instance;
+}
 
 /********************************************************************************
  * Stellt einen UDP-Socket für die Discovery bereit.
@@ -16,7 +36,7 @@
  *
  * returns: Deskriptor des UDP-Sockets oder -1 bei einem Fehler
  */
-int CS::discovery_sock() {
+int CS::get_discovery_fd() {
   // Gespeicherten Deskriptor zurückgeben, falls bereits einer vorhanden ist.
   if (discovery_fd_ != -1) {
     GUI_LOGW("Tried to request Dicovery file descriptor more than once");
@@ -27,12 +47,12 @@ int CS::discovery_sock() {
   sockaddr_in addr{};
   addr.sin_port = htons(protocol::CONFIG_COMM_PORT);
 
-  // UDP-Socket erzeugen und Broadcast-Nachrichten aktivieren.
-  int discovery_send = socket(AF_INET, SOCK_DGRAM, 0);
+  // UDP-Socket erzeugen, speichern und Broadcast-Nachrichten aktivieren.
+  discovery_fd_ = socket(AF_INET, SOCK_DGRAM, 0);
   int option = 1;
-  setsockopt(discovery_send, SOL_SOCKET, SO_BROADCAST, &option, sizeof(1));
+  setsockopt(discovery_fd_, SOL_SOCKET, SO_BROADCAST, &option, sizeof(1));
 
-  return discovery_send;
+  return discovery_fd_;
 };
 
 /********************************************************************************
@@ -90,7 +110,7 @@ int CS::send(protocol::msg_t msg) {
 }
 
 /********************************************************************************
- * Schließt die TCP-Verbindung zum Panel und setzt den Deskriptor zurück.
+ * Schließt die TCP-Verbindung zum Panel.
  */
 void CS::close_tcp_connection() {
   // Gespeicherten TCP-Deskriptor schließen.
@@ -98,3 +118,22 @@ void CS::close_tcp_connection() {
   // Verbindung als getrennt markieren.
   panel_comm_fd_ = -1;
 };
+
+} // namespace
+
+namespace comm_service {
+
+// Alle öffentlichen Funktionen verwenden dieselbe verborgene Instanz.
+int get_discovery_fd() { return cs_instance().get_discovery_fd(); }
+
+int tcp_connect_to_panel(sockaddr_in *panel_addr) {
+  return cs_instance().tcp_connect_to_panel(panel_addr);
+}
+
+int send(protocol::msg_t msg) { return cs_instance().send(msg); }
+
+int get_panel_comm_fd() { return cs_instance().panel_comm_fd_; }
+
+void close_tcp_connection() { cs_instance().close_tcp_connection(); }
+
+} // namespace comm_service

@@ -24,7 +24,7 @@ void connect_to_panel_cb(Fl_Widget *widget, void *data) {
   }
 
   // Socket für die UDP-Discovery abrufen.
-  int ds_fd = comm_server::discovery_sock();
+  int ds_fd = comm_service::get_discovery_fd();
 
   // Handshake-Nachricht mit der Kennung der GUI zusammenstellen.
   protocol::msg_t msg{};
@@ -51,7 +51,7 @@ void synchronize_config_cb(Fl_Widget *Widget, void *data) {
   auto wdw = static_cast<MainWindow *>(data);
 
   // Anfrage mit der GUI-Kennung über den Kommunikationsserver senden.
-  comm_server::send(
+  comm_service::send(
       {.type = protocol::msgType::REQUEST_STORED_CONFIG,
        .id = protocol::ID_t(protocol::CONFIG_GUI_IDENTIFICATION_TAG),
        .payload = true});

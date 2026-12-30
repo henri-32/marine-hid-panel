@@ -97,7 +97,7 @@ constexpr uint8_t MAXIMUM_ALLOWED_MSG_SEND = 5;
 // ANSI Escape Sequenzen fürs Logging
 constexpr const char *RED = "\033[31m";
 constexpr const char *GREEN = "\033[32m";
-constexpr const char *COLOR_RESET = "\033[30m";
+constexpr const char *COLOR_RESET = "\033[0m";
 
 /*=================================================================
  *                          Forward Declarations
