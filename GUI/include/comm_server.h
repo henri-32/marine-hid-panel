@@ -34,6 +34,13 @@ public:
    */
   int send(protocol::msg_t msg);
 
+  /********************************************************************************
+   * Schließt die TCP-Verbindung zum Panel und setzt den Deskriptor zurück.
+   *
+   * Der Rückgabewert von close() wird derzeit nicht ausgewertet.
+   */
+  void close_tcp_connection();
+
   int discovery_fd_ = -1;
   int panel_comm_fd_ = -1;
 } cs;
@@ -51,5 +58,7 @@ inline int tcp_connect_to_panel(sockaddr_in *panel_addr) {
 inline int send(protocol::msg_t msg) { return cs.send(msg); }
 
 inline int get_panel_comm_fd() { return cs.panel_comm_fd_; }
+
+inline void close_tcp_connection() { cs.close_tcp_connection(); }
 
 }; // namespace comm_server

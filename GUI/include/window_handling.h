@@ -24,7 +24,6 @@ public:
 
   } app_state_;
 
-private:
   Fl_Menu_Bar *menu_bar_;
   Fl_Button *connect_to_panel_button_;
   Fl_Button *sync_config_button_;

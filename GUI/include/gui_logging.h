@@ -17,6 +17,8 @@ void error(std::string_view message,
 
 } // namespace gui_logging
 
+
+// Zusätzliche Makros für einfaches Tippen beim Logging
 #define GUI_LOGI(message) ::gui_logging::info(message)
 #define GUI_LOGW(message) ::gui_logging::warning(message)
 #define GUI_LOGE(message) ::gui_logging::error(message)

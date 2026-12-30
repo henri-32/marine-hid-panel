@@ -7,6 +7,7 @@
 #include <cstring>
 #include <netinet/in.h>
 #include <string>
+#include <unistd.h>
 
 /********************************************************************************
  * Stellt einen UDP-Socket für die Discovery bereit.
@@ -86,4 +87,14 @@ int CS::send(protocol::msg_t msg) {
     return 1;
   };
   return 0;
+}
+
+/********************************************************************************
+ * Schließt die TCP-Verbindung zum Panel und setzt den Deskriptor zurück.
+ */
+void CS::close_tcp_connection() {
+  // Gespeicherten TCP-Deskriptor schließen.
+  close(panel_comm_fd_);
+  // Verbindung als getrennt markieren.
+  panel_comm_fd_ = -1;
 };
