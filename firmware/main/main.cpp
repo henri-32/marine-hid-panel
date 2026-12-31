@@ -1,4 +1,4 @@
-#include "components/configuration_interface/init.h"
+#include "init_comm_service.h"
 #include "configuration_service.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"

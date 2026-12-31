@@ -1,5 +1,5 @@
-#include "init.h"
-#include "config_server.h"
+#include "init_comm_service.h"
+#include "comm_service.h"
 #include "esp_netif.h"
 #include "esp_wifi.h"
 #include <cstdint>
@@ -13,11 +13,11 @@ static void wifi_event_handler(void *args, esp_event_base_t event_base,
    * bestehen*/
   switch (event_id) {
   case WIFI_EVENT_AP_START:
-    initialize_config_servers();
+    initialize_comm_service();
     break;
 
   case WIFI_EVENT_AP_STOP:
-    stop_config_servers();
+    stop_comm_service();
     break;
   }
 }

@@ -1,4 +1,4 @@
-#include "config_server.h" // IWYU pragma: keep
+#include "comm_service.h" // IWYU pragma: keep
 #include "cobs-c/cobs.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h" // IWYU pragma: keep
@@ -18,7 +18,7 @@
 #include <sys/types.h>
 
 const static char *TAG = "Config Server Task";
-static TaskHandle_t config_server_th = nullptr;
+static TaskHandle_t comm_service_th = nullptr;
 
 // Bitmaske für die Task-Notification zum kontrollierten Beenden.
 constexpr const uint32_t STOP_CONFIG_NETWORK = 1U << 0;
@@ -56,7 +56,7 @@ void process_protocol_msg(void *msg, size_t len) {
 
 /* Dieser Task überwacht die vorgesehene TCP Verbindung, sowie den UDP Port
  * zur Discovery*/
-static void config_server_task(void *args) {
+static void comm_service_task(void *args) {
   uint32_t notification = 0;
 
   int discovery_fd = socket(AF_INET, SOCK_DGRAM, 0);
@@ -283,7 +283,7 @@ static void config_server_task(void *args) {
       handle_client_disconnect();
     }
 
-    // Erhält die config_server_task STOP_CONFIG_NETWORK task notification
+    // Erhält die comm_service_task STOP_CONFIG_NETWORK task notification
     // werden die Ressourcen bereinigt und der Task gelöscht
     if (xTaskNotifyWait(0, UINT32_MAX, &notification, 0) == pdTRUE) {
       if (notification & STOP_CONFIG_NETWORK) {
@@ -298,23 +298,23 @@ static void config_server_task(void *args) {
           close(client_fd);
         }
         ESP_LOGI(TAG, "deleted");
-        config_server_th = nullptr;
+        comm_service_th = nullptr;
         vTaskDelete(nullptr);
       }
     }
   }
 }
 
-int initialize_config_servers() {
-  if (config_server_th != nullptr) {
+int initialize_comm_service() {
+  if (comm_service_th != nullptr) {
     return 0;
   }
 
   const BaseType_t task_created = xTaskCreate(
-      config_server_task, "tcp_server", 4096, nullptr, 5, &config_server_th);
+      comm_service_task, "tcp_server", 4096, nullptr, 5, &comm_service_th);
 
   if (task_created != pdPASS) {
-    config_server_th = nullptr;
+    comm_service_th = nullptr;
     ESP_LOGE(TAG, "Could not create config server task");
     return 1;
   }
@@ -323,12 +323,12 @@ int initialize_config_servers() {
   return 0;
 }
 
-void stop_config_servers() {
-  if (config_server_th == nullptr) {
+void stop_comm_service() {
+  if (comm_service_th == nullptr) {
     return;
   }
 
-  if (xTaskNotify(config_server_th, STOP_CONFIG_NETWORK, eSetBits) != pdPASS) {
+  if (xTaskNotify(comm_service_th, STOP_CONFIG_NETWORK, eSetBits) != pdPASS) {
     ESP_LOGE(TAG, "Could not notify config server task");
   }
 }

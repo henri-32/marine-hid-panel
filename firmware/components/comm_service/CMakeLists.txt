@@ -1,4 +1,4 @@
-idf_component_register(SRCS "init.cpp" "config_server.cpp" "../../../third_party/cobs-c/cobs.c"
+idf_component_register(SRCS "init_comm_service.cpp" "comm_service.cpp" "../../../third_party/cobs-c/cobs.c"
 
 	REQUIRES 
 		esp_event
