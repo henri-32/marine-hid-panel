@@ -30,7 +30,7 @@ void warning(std::string_view message) {
 void error(std::string_view message, std::source_location location) {
   write_log(std::cerr, RED,
             "E [" + std::string(location.file_name()) + ":" +
-                std::to_string(location.line()) + "in function" +
+                std::to_string(location.line()) + " in function \n" +
                 location.function_name() + "]",
             message);
 }

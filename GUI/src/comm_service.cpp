@@ -1,6 +1,8 @@
 #include "comm_service.h"
+#include "FL/Fl.H"
 #include "cobs-c/cobs.h"
 #include "gui_logging.h"
+#include "netinet/tcp.h"
 #include "zpp_bits/zpp_bits.h"
 #include <arpa/inet.h>
 #include <cerrno>
@@ -24,7 +26,7 @@ public:
 };
 
 // Gibt die statische Instanz für die Wrapperfunktionen zurück
-CS& cs_instance() {
+CS &cs_instance() {
   static CS instance;
   return instance;
 }
@@ -72,14 +74,45 @@ int CS::tcp_connect_to_panel(sockaddr_in *panel_addr) {
   }
 
   // TCP-Socket für die Panel-Verbindung erzeugen.
-  int fd = socket(AF_INET, SOCK_STREAM, 0);
+  int sock = socket(AF_INET, SOCK_STREAM, 0);
+  int enable = 1;
+
+  int opt_r =
+      setsockopt(sock, SOL_SOCKET, SO_KEEPALIVE, &enable, sizeof(enable));
+
+  if (opt_r != 0) {
+    GUI_LOGE("Failed to set sockopt SO_KEEPALIVE");
+  }
+
+  int keep_count = 5;
+  opt_r = setsockopt(sock, IPPROTO_TCP, TCP_KEEPCNT, &keep_count,
+                     sizeof(keep_count));
+  if (opt_r != 0) {
+    GUI_LOGE("Failed to set sockopt TCP_KEEPCNT");
+  }
+
+  int keep_idle = 5;
+  opt_r = setsockopt(sock, IPPROTO_TCP, TCP_KEEPIDLE, &keep_idle,
+                     sizeof(keep_idle));
+
+  if (opt_r != 0) {
+    GUI_LOGE("Failed to set sockopt TCP_KEEPIDLE");
+  }
+
+  int keep_interval = 3;
+  opt_r = setsockopt(sock, IPPROTO_TCP, TCP_KEEPINTVL, &keep_interval,
+                     sizeof(keep_interval));
+
+  if (opt_r != 0) {
+    GUI_LOGE("Failed to set sockopt TCP_KEEPINTVL");
+  }
 
   // TCP-Verbindung zur übergebenen Panel-Adresse aufbauen.
   GUI_LOGI("Connecting to panel over TCP");
-  int r = connect(fd, reinterpret_cast<sockaddr *>(panel_addr),
-                  sizeof(*panel_addr));
+  int connect_r = connect(sock, reinterpret_cast<sockaddr *>(panel_addr),
+                          sizeof(*panel_addr));
 
-  if (r != 0) {
+  if (connect_r != 0) {
     // Fehler mit der Systemfehlermeldung protokollieren.
     GUI_LOGE(std::string("TCP connection to panel failed: ") +
              std::strerror(errno));
@@ -87,7 +120,7 @@ int CS::tcp_connect_to_panel(sockaddr_in *panel_addr) {
   } else {
     // Erfolg protokollieren und den Deskriptor speichern.
     GUI_LOGI("TCP connection to panel established");
-    panel_comm_fd_ = fd;
+    panel_comm_fd_ = sock;
 
     return 0;
   }
@@ -102,6 +135,10 @@ int CS::tcp_connect_to_panel(sockaddr_in *panel_addr) {
  */
 int CS::send(protocol::msg_t msg) {
 
+  if (panel_comm_fd_ == -1) {
+    GUI_LOGW("Tried to send message while no active TCP connection");
+    return 1;
+  }
   // Nachricht serialisieren, COBS-codieren und über den TCP-Socket senden.
   if (protocol::send_msg_out(msg, panel_comm_fd_, ::send) != 0) {
     return 1;
@@ -113,7 +150,8 @@ int CS::send(protocol::msg_t msg) {
  * Schließt die TCP-Verbindung zum Panel.
  */
 void CS::close_tcp_connection() {
-  // Gespeicherten TCP-Deskriptor schließen.
+  // Gespeicherten TCP-Deskriptor aus der FL Überwachung nehmen und schließen.
+  Fl::remove_fd(panel_comm_fd_);
   close(panel_comm_fd_);
   // Verbindung als getrennt markieren.
   panel_comm_fd_ = -1;

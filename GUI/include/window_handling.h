@@ -16,6 +16,7 @@ public:
   void init_connect_to_panel_button();
   void init_sync_config_button();
   void redraw_connection_status();
+  void urgent_notification(std::string note);
 
   struct ApplicationState {
     bool tcp_connection = false;

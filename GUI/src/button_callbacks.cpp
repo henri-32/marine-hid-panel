@@ -19,8 +19,9 @@ void connect_to_panel_cb(Fl_Widget *widget, void *data) {
   MainWindow *wdw = static_cast<MainWindow *>(data);
 
   // Verbindungsstatus prüfen
-  if (!wdw->app_state_.tcp_connection) {
+  if (wdw->app_state_.tcp_connection) {
     GUI_LOGW("Try to connect to panel, while connection established");
+    return;
   }
 
   // Socket für die UDP-Discovery abrufen.

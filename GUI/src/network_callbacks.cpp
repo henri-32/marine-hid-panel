@@ -148,8 +148,8 @@ void discovery_rcv_cb(int fd, void *data) {
   wdw->connect_to_panel_button_->redraw();
 
   // TCP-Socket für eingehende Daten in die FLTK-Ereignisschleife aufnehmen.
-  Fl::add_fd(comm_service::get_panel_comm_fd(), FL_READ, tcp_fd_ready_to_read_cb,
-             wdw);
+  Fl::add_fd(comm_service::get_panel_comm_fd(), FL_READ,
+             tcp_fd_ready_to_read_cb, wdw);
 };
 
 /********************************************************************************
@@ -174,9 +174,9 @@ void tcp_fd_ready_to_read_cb(int fd, void *data) {
     wdw->connect_to_panel_button_->label("Connect to panel");
     wdw->connect_to_panel_button_->labelcolor(FL_FOREGROUND_COLOR);
     wdw->connect_to_panel_button_->redraw();
+    wdw->urgent_notification("TCP CONNECTION TERMINATED"); 
 
-    GUI_LOGE(std::string("Failed to receive a message in ") + __func__ +
-             "TCP Connection terminated");
+    GUI_LOGE("TCP Connection terminated");
   }
 
   // TODO HIER MUSS DIE EIGENTLICHE MESSAGE VERARBEITUNG HIN

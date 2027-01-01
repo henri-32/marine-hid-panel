@@ -71,6 +71,36 @@ void MainWindow::init_sync_config_button() {
 };
 
 /********************************************************************************
- * Aktualisiert die Anzeige des Verbindungsstatus.
+ * Blendet das übergebene Widget aus und löscht es anschließend.
+ *
+ * Der Callback entfernt temporäre Benachrichtigungs-Buttons nach einem Klick.
+ * Beim Löschen entfernt FLTK das Widget auch aus seiner Parent-Group.
+ *
+ * wdg:  Pointer auf das auszublendende und zu löschende Widget
+ * data: Ungenutzt, für die FLTK-Callback-Signatur erforderlich
  */
-void MainWindow::redraw_connection_status() {};
+void hide_itself_cb(Fl_Widget *wdg, void *data) {
+  wdg->hide();
+  delete wdg;
+}
+
+/********************************************************************************
+ * Erstellt einen temporären Button für eine dringende Benachrichtigung.
+ *
+ * Der Button wird dem Hauptfenster hinzugefügt und mit dem übergebenen Text
+ * beschriftet.
+ * Ein Klick löscht den Button über hide_delete_itself.
+ *
+ * note: Anzuzeigender Benachrichtigungstext
+ */
+void MainWindow::urgent_notification(std::string notification) {
+  auto notification_btn = new Fl_Button(300, 300, 300, 300, "");
+  this->add(notification_btn);
+
+  notification_btn->copy_label(notification.c_str());
+  notification_btn->show();
+  notification_btn->color(fl_rgb_color(219, 78, 25));
+  notification_btn->labelcolor(fl_rgb_color(40, 43, 61));
+  notification_btn->callback(hide_itself_cb);
+  this->redraw();
+}
